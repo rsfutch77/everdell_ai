@@ -54,7 +54,7 @@
   [ ] 7.1 Game record format: seed, setup, ordered actions with the actor, every player's hidden hand, player labels and strength
   [ ] 7.2 Replay tool: runs a record through the engine and reports the first divergence in state or legal moves
   [ ] 7.3 Importer from the forked web game (rsfutch77/everdell): its game inputs and private game state become engine actions and states
-  [ ] 7.4 Scripted strategy bots (several distinct styles) that play whole games through `legal_actions`
+  [x] 7.4 Scripted strategy bots (several distinct styles) that play whole games through `legal_actions`
   [ ] 7.5 Bulk generation of bot games to `data/games/`, with a held-out share that is never trained on
   [ ] 7.6 Divergence log: every rule difference between the web game and the engine is judged and recorded in `assumptions.md`
   [ ] 7.7 Move preview samples draws from unseen cards instead of reading the real deck (Crucible step 2)

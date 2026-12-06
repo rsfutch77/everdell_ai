@@ -234,7 +234,7 @@
 - `src/game/record.py`: record dataclass, load and save
 - `src/game/replay.py`: replay and divergence report
 - `src/game/webimport.py`: web game to engine mapping
-- `src/ai/bots.py` and `src/ai/play.py`: scripted bots and the game runner
+- `src/ai/bots.py` and `src/ai/play.py`: scripted bots and the game runner; `tools/bot_matchup.py`: round-robin against each other and random
 - `tools/generate_bot_games.py`: bulk generation to `data/games/`
 - `tools/web_recorder.js`: browser snippet that logs inputs and private state
 - `tests/test_record.py`, `tests/test_replay.py`, `tests/test_bots.py`, `tests/test_webimport.py`
@@ -242,7 +242,7 @@
 ### Coding Tasks
 - [ ] 7.1 Record format and `setup_from_record`
 - [ ] 7.2 Replay tool with divergence report
-- [ ] 7.4 Scripted bots
+- [x] 7.4 Scripted bots
 - [ ] 7.5 Bot game generation and held-out split
 - [ ] 7.7 Sampled move previews
 - [ ] 7.3 Web importer and recorder snippet
