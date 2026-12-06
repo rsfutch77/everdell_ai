@@ -231,7 +231,7 @@
 - Records go to `data/games/` as JSON lines. Held-out games are listed in `data/games/heldout.json` and training code must refuse to read them.
 
 ### Outputs
-- `src/game/record.py`: record dataclass, load and save
+- `src/game/record.py`: record dataclasses, action codec, JSON-lines load and save (a record carries a seed or an initial state, and per-step expected state as a digest or partial snapshot)
 - `src/game/replay.py`: replay and divergence report
 - `src/game/webimport.py`: web game to engine mapping
 - `src/ai/bots.py` and `src/ai/play.py`: scripted bots and the game runner; `tools/bot_matchup.py`: round-robin against each other and random
@@ -240,8 +240,8 @@
 - `tests/test_record.py`, `tests/test_replay.py`, `tests/test_bots.py`, `tests/test_webimport.py`
 
 ### Coding Tasks
-- [ ] 7.1 Record format and `setup_from_record`
-- [ ] 7.2 Replay tool with divergence report
+- [x] 7.1 Record format and `setup_from_record`
+- [x] 7.2 Replay tool with divergence report
 - [x] 7.4 Scripted bots
 - [ ] 7.5 Bot game generation and held-out split
 - [ ] 7.7 Sampled move previews
