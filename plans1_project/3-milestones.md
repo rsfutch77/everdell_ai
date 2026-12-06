@@ -243,7 +243,7 @@
 - [x] 7.1 Record format and `setup_from_record`
 - [x] 7.2 Replay tool with divergence report
 - [x] 7.4 Scripted bots
-- [ ] 7.5 Bot game generation and held-out split
+- [x] 7.5 Bot game generation and held-out split
 - [ ] 7.7 Sampled move previews
 - [ ] 7.3 Web importer and recorder snippet
 - [ ] 7.6 Divergence log from the first recorded human games

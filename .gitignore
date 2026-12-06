@@ -6,3 +6,4 @@ models/
 *.pkl
 plot_data.json
 output/
+data/games/*.jsonl
