@@ -1,0 +1,49 @@
+card_id,name,category,kind,unique,copies,cost_twig,cost_resin,cost_pebble,cost_berry,base_points,pair
+ARCHITECT,Architect,prosperity,critter,1,2,0,0,0,4,2,CRANE
+BARD,Bard,traveler,critter,1,2,0,0,0,3,0,THEATRE
+BARGE_TOAD,Barge Toad,production,critter,0,3,0,0,0,2,1,TWIG_BARGE
+CASTLE,Castle,prosperity,construction,1,2,2,3,3,0,4,KING
+CEMETERY,Cemetery,destination,construction,1,2,0,0,2,0,0,UNDERTAKER
+CHAPEL,Chapel,destination,construction,1,2,2,1,1,0,2,SHEPHERD
+CHIP_SWEEP,Chip Sweep,production,critter,0,3,0,0,0,3,2,RESIN_REFINERY
+CLOCK_TOWER,Clock Tower,governance,construction,1,3,3,0,1,0,0,HISTORIAN
+COURTHOUSE,Courthouse,governance,construction,1,2,1,1,2,0,2,JUDGE
+CRANE,Crane,governance,construction,1,3,0,0,1,0,1,ARCHITECT
+DOCTOR,Doctor,production,critter,1,2,0,0,0,4,4,UNIVERSITY
+DUNGEON,Dungeon,governance,construction,1,2,0,1,2,0,0,RANGER
+EVERTREE,Evertree,prosperity,construction,1,2,3,3,3,0,5,
+FAIRGROUNDS,Fairgrounds,production,construction,1,3,1,2,1,0,3,FOOL
+FARM,Farm,production,construction,0,8,2,1,0,0,1,HUSBAND_WIFE
+FOOL,Fool,traveler,critter,1,2,0,0,0,3,-2,FAIRGROUNDS
+GENERAL_STORE,General Store,production,construction,0,3,0,1,1,0,1,SHOPKEEPER
+HISTORIAN,Historian,governance,critter,1,3,0,0,0,2,1,CLOCK_TOWER
+HUSBAND,Husband,production,critter,0,4,0,0,0,3,2,FARM
+INN,Inn,destination,construction,0,3,2,1,0,0,2,INNKEEPER
+INNKEEPER,Innkeeper,governance,critter,1,3,0,0,0,1,1,INN
+JUDGE,Judge,governance,critter,1,2,0,0,0,3,2,COURTHOUSE
+KING,King,prosperity,critter,1,2,0,0,0,6,4,CASTLE
+LOOKOUT,Lookout,destination,construction,1,2,1,1,1,0,2,WANDERER
+MINE,Mine,production,construction,0,3,1,1,1,0,2,MINER_MOLE
+MINER_MOLE,Miner Mole,production,critter,0,3,0,0,0,3,1,MINE
+MONASTERY,Monastery,destination,construction,1,2,1,1,1,0,1,MONK
+MONK,Monk,production,critter,1,2,0,0,0,1,0,MONASTERY
+PALACE,Palace,prosperity,construction,1,2,2,3,3,0,4,QUEEN
+PEDDLER,Peddler,production,critter,0,3,0,0,0,2,1,RUINS
+POST_OFFICE,Post Office,destination,construction,0,3,1,2,0,0,2,POSTAL_PIGEON
+POSTAL_PIGEON,Postal Pigeon,traveler,critter,0,3,0,0,0,2,0,POST_OFFICE
+QUEEN,Queen,destination,critter,1,2,0,0,0,5,4,PALACE
+RANGER,Ranger,traveler,critter,1,2,0,0,0,2,1,DUNGEON
+RESIN_REFINERY,Resin Refinery,production,construction,0,3,0,1,1,0,1,CHIP_SWEEP
+RUINS,Ruins,traveler,construction,0,3,0,0,0,0,0,PEDDLER
+SCHOOL,School,prosperity,construction,1,2,2,2,0,0,2,TEACHER
+SHEPHERD,Shepherd,traveler,critter,1,2,0,0,0,3,1,CHAPEL
+SHOPKEEPER,Shopkeeper,governance,critter,1,3,0,0,0,2,1,GENERAL_STORE
+STOREHOUSE,Storehouse,production,construction,0,3,1,1,1,0,2,WOODCARVER
+TEACHER,Teacher,production,critter,0,3,0,0,0,2,2,SCHOOL
+THEATRE,Theatre,prosperity,construction,1,2,3,1,1,0,3,BARD
+TWIG_BARGE,Twig Barge,production,construction,0,3,1,0,1,0,1,BARGE_TOAD
+UNDERTAKER,Undertaker,traveler,critter,1,2,0,0,0,2,1,CEMETERY
+UNIVERSITY,University,destination,construction,1,2,0,1,2,0,3,DOCTOR
+WANDERER,Wanderer,traveler,critter,0,3,0,0,0,2,1,LOOKOUT
+WIFE,Wife,prosperity,critter,0,4,0,0,0,2,2,FARM
+WOODCARVER,Woodcarver,production,critter,0,3,0,0,0,2,2,STOREHOUSE

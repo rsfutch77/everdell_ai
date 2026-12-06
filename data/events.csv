@@ -1,0 +1,21 @@
+event_id,name,kind,points,req_cards,req_categories
+BASIC_FOUR_PRODUCTION,Four Production,basic,3,,production:4
+BASIC_THREE_DESTINATION,Three Destination,basic,3,,destination:3
+BASIC_THREE_GOVERNANCE,Three Governance,basic,3,,governance:3
+BASIC_THREE_TRAVELER,Three Traveler,basic,3,,traveler:3
+SPECIAL_A_BRILLIANT_MARKETING_PLAN,A Brilliant Marketing Plan,special,0,SHOPKEEPER|POST_OFFICE,
+SPECIAL_A_WEE_RUN_CITY,A Wee Run City,special,4,CHIP_SWEEP|CLOCK_TOWER,
+SPECIAL_AN_EVENING_OF_FIREWORKS,An Evening of Fireworks,special,0,LOOKOUT|MINER_MOLE,
+SPECIAL_ANCIENT_SCROLLS_DISCOVERED,Ancient Scrolls Discovered,special,0,HISTORIAN|RUINS,
+SPECIAL_CAPTURE_OF_THE_ACORN_THIEVES,Capture of the Acorn Thieves,special,0,COURTHOUSE|RANGER,
+SPECIAL_CROAK_WART_CURE,Croak Wart Cure,special,6,UNDERTAKER|BARGE_TOAD,
+SPECIAL_FLYING_DOCTOR_SERVICE,Flying Doctor Service,special,0,DOCTOR|POSTAL_PIGEON,
+SPECIAL_GRADUATION_OF_SCHOLARS,Graduation of Scholars,special,0,TEACHER|UNIVERSITY,
+SPECIAL_MINISTERING_TO_MISCREANTS,Ministering to Miscreants,special,0,MONK|DUNGEON,
+SPECIAL_PATH_OF_THE_PILGRIMS,Path of the Pilgrims,special,0,MONASTERY|WANDERER,
+SPECIAL_PERFORMER_IN_RESIDENCE,Performer in Residence,special,0,INN|BARD,
+SPECIAL_PRISTINE_CHAPEL_CEILING,Pristine Chapel Ceiling,special,0,WOODCARVER|CHAPEL,
+SPECIAL_REMEMBERING_THE_FALLEN,Remembering the Fallen,special,0,CEMETERY|SHEPHERD,
+SPECIAL_TAX_RELIEF,Tax Relief,special,3,JUDGE|QUEEN,
+SPECIAL_THE_EVERDELL_GAMES,The Everdell Games,special,9,,prosperity:2|governance:2|production:2|traveler:2|destination:2
+SPECIAL_UNDER_NEW_MANAGEMENT,Under New Management,special,0,PEDDLER|GENERAL_STORE,

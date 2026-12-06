@@ -1,0 +1,25 @@
+location_id,name,kind,occupancy,gain_twig,gain_resin,gain_pebble,gain_berry,gain_card,gain_vp,gain_any,journey_cost,season,effect
+BASIC_THREE_TWIGS,Three Twigs,basic,exclusive,3,0,0,0,0,0,0,0,any,
+BASIC_TWO_RESIN,Two Resin,basic,exclusive,0,2,0,0,0,0,0,0,any,
+BASIC_ONE_STONE,One Pebble,basic,exclusive,0,0,1,0,0,0,0,0,any,
+BASIC_ONE_BERRY_AND_ONE_CARD,One Berry and One Card,basic,exclusive,0,0,0,1,1,0,0,0,any,
+BASIC_TWO_TWIGS_AND_ONE_CARD,Two Twigs and One Card,basic,shared,2,0,0,0,1,0,0,0,any,
+BASIC_ONE_RESIN_AND_ONE_CARD,One Resin and One Card,basic,shared,0,1,0,0,1,0,0,0,any,
+BASIC_ONE_BERRY,One Berry,basic,shared,0,0,0,1,0,0,0,0,any,
+BASIC_TWO_CARDS_AND_ONE_VP,Two Cards and One Point,basic,shared,0,0,0,0,2,1,0,0,any,
+FOREST_TWO_BERRY_ONE_CARD,Forest: Two Berries and One Card,forest,forest,0,0,0,2,1,0,0,0,any,
+FOREST_TWO_WILD,Forest: Two Any,forest,forest,0,0,0,0,0,0,2,0,any,
+FOREST_DISCARD_ANY_THEN_DRAW_TWO_PER_CARD,Forest: Discard Any Then Draw Two Per Card,forest,forest,0,0,0,0,0,0,0,0,any,discard_any_draw_two_each
+FOREST_COPY_BASIC_ONE_CARD,Forest: One Card and Copy a Basic,forest,forest,0,0,0,0,1,0,0,0,any,copy_basic
+FOREST_ONE_PEBBLE_THREE_CARD,Forest: One Pebble and Three Cards,forest,forest,0,0,1,0,3,0,0,0,any,
+FOREST_ONE_TWIG_RESIN_BERRY,Forest: One Twig One Resin One Berry,forest,forest,1,1,0,1,0,0,0,0,any,
+FOREST_THREE_BERRY,Forest: Three Berries,forest,forest,0,0,0,3,0,0,0,0,any,
+FOREST_TWO_RESIN_ONE_TWIG,Forest: Two Resin and One Twig,forest,forest,1,2,0,0,0,0,0,0,any,
+FOREST_TWO_CARDS_ONE_WILD,Forest: Two Cards and One Any,forest,forest,0,0,0,0,2,0,1,0,any,
+FOREST_DISCARD_UP_TO_THREE_CARDS_TO_GAIN_WILD_PER_CARD,Forest: Discard Up To Three for Any Each,forest,forest,0,0,0,0,0,0,0,0,any,discard_up_to_three_gain_any_each
+FOREST_DRAW_TWO_MEADOW_PLAY_ONE_FOR_ONE_LESS,Forest: Take Two From Meadow and Play One For One Less,forest,forest,0,0,0,0,0,0,0,0,any,meadow_two_play_one_discount
+HAVEN,Haven,haven,shared,0,0,0,0,0,0,0,0,any,discard_two_gain_any
+JOURNEY_TWO,Journey 2,journey,shared,0,0,0,0,0,0,0,2,autumn,
+JOURNEY_THREE,Journey 3,journey,exclusive,0,0,0,0,0,0,0,3,autumn,
+JOURNEY_FOUR,Journey 4,journey,exclusive,0,0,0,0,0,0,0,4,autumn,
+JOURNEY_FIVE,Journey 5,journey,exclusive,0,0,0,0,0,0,0,5,autumn,

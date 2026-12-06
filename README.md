@@ -47,6 +47,10 @@ Below is a list of game functions that are handled:
 
 Below is a list of game functions that are not yet handled:
 V1 Plan:
+#TODO V1 Fix first: the trained agent plays at random. learn() in agent.py stores Q-values under the game state, but choose_action() looks them up under tuple(available_actions), a key never written, so it always falls back to random.choice. plot_data.json agrees: mean scores about 18, win rates near 50%, no trend over 29 episodes.
+#TODO V1 Fix scoring: ai_game.py gives every player 3 points per event anyone claimed (line 677), and overwrites the prosperity score per card instead of adding it (line 676).
+#TODO V1 Keep the opponents' hands out of the agent's state (ai_game.py line 488 adds them; the TODO there already says so).
+#TODO V1 ai_game.py line 699 calls agent.are_worker_slots_empty(), which is a game method (line 447), not a player one.
 #TODO V1 Card rules that add a worker location
 #TODO V1 Card rules that activate when a card is played
 #TODO V1 Forest locations (ai needs state updated with which forrest cards are in which location)
