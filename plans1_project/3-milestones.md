@@ -209,3 +209,47 @@
 - [x] Review for duplicated code and try to consolidate and use imports instead
 - [x] Review if you made any changes that need to be propagated to requirements, milestones, or plans
 - [x] Check to make sure we have explicit imports and minimal coupling
+
+---
+
+## Milestone 7: Human Games, Bots and Replay (requirements 7.x)
+- **Focus**: Crucible steps 1 and 2. Collect about 10 recorded human games from the forked web game, script bot players for the bulk of the dataset, and prove the engine replays every game without divergence. Nothing is trained yet.
+
+### Plan Review
+- [ ] Verify that the feature plan fully describes the intended feature, ensuring all details are present and unambiguous.
+- [ ] Confirm that all aspects of the feature plan are adequately addressed and covered by the defined requirements.
+- [ ] Ensure that all requirements pertinent to the feature are properly organized and allocated to the correct milestones.
+- [ ] Check that the files designated as outputs for the milestone are capable of completely containing the features planned for that specific milestone.
+- [ ] Define convenient feature flags.
+
+### Design notes
+- The web game (a fork of ymichael/everdell, TypeScript) already exposes a JSON game state (`toJSON({includePrivate: true})`) and typed game inputs (`PLAY_CARD`, `PLACE_WORKER`, `VISIT_DESTINATION_CARD`, `CLAIM_EVENT`, `PREPARE_FOR_SEASON`, then `SELECT_*` follow-ups). The user records these from browser variables while playing; the importer maps them to engine `Action` and `Choose`.
+- A record stores the web inputs as played and the private state after each input, so a divergence can be located by comparing the engine's state with the web state at the same step. It never needs the web code to run.
+- The web game is an unverified rules source. When it disagrees with the engine, the printed rulebook decides, and the difference is logged (7.6). It has an `UNDO` and a `GAME_END` input, and expansions; the importer drops undone steps and rejects expansion cards.
+- A human game starts from the web game's own deal, not an engine seed, so records carry the starting deck order, meadow and hands and `setup_from_record` builds the first state from them.
+- Bots are scripted, not learned: a greedy points bot, an engine builder (production focus), an events and prosperity bot, and a traveler/discard bot. They are the stand-in source the guide allows, and each is labelled in the record.
+- Records go to `data/games/` as JSON lines. Held-out games are listed in `data/games/heldout.json` and training code must refuse to read them.
+
+### Outputs
+- `src/game/record.py`: record dataclass, load and save
+- `src/game/replay.py`: replay and divergence report
+- `src/game/webimport.py`: web game to engine mapping
+- `src/ai/bots.py` and `src/ai/play.py`: scripted bots and the game runner
+- `tools/generate_bot_games.py`: bulk generation to `data/games/`
+- `tools/web_recorder.js`: browser snippet that logs inputs and private state
+- `tests/test_record.py`, `tests/test_replay.py`, `tests/test_bots.py`, `tests/test_webimport.py`
+
+### Coding Tasks
+- [ ] 7.1 Record format and `setup_from_record`
+- [ ] 7.2 Replay tool with divergence report
+- [ ] 7.4 Scripted bots
+- [ ] 7.5 Bot game generation and held-out split
+- [ ] 7.7 Sampled move previews
+- [ ] 7.3 Web importer and recorder snippet
+- [ ] 7.6 Divergence log from the first recorded human games
+
+#### Code Review Tasks
+- [ ] Review if you made any files that are too long, try to keep them below around 500 lines
+- [ ] Review for duplicated code and try to consolidate and use imports instead
+- [ ] Review if you made any changes that need to be propagated to requirements, milestones, or plans
+- [ ] Check to make sure we have explicit imports and minimal coupling
