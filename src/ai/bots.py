@@ -10,7 +10,7 @@ from src.game.data_loader import GameDataLoader
 from src.game.locations import parse_card_place
 from src.game.observation import Observation
 from src.game.state import HAND_LIMIT
-from src.game.types import CardCategory, CardKind, Resource, Season
+from src.game.types import CardCategory, CardKind, EventKind, Resource, Season
 
 FOOL = "FOOL"
 FOOL_SCORE = -50.0
@@ -35,6 +35,8 @@ class Style:
     early_production: float = 0.0  # extra value of Production cards in spring and summer
     prepare: float = 0.3
     noise: float = 0.5
+    play_bonus: float = 3.0  # playing a card beats most worker moves
+    event_chase: float = 1.0  # bonus for a card that moves the city toward an unclaimed event
 
 
 STYLES = {
@@ -44,7 +46,7 @@ STYLES = {
         card=1.0, early_production=3.0, cost=0.5, noise=0.5),
     "events": Style(
         "events", category={CardCategory.PROSPERITY: 2.0, CardCategory.GOVERNANCE: 1.5},
-        event=1.6, event_base=6.0, point=1.2, noise=0.5),
+        event=1.6, event_base=6.0, point=1.2, event_chase=3.0, noise=0.5),
     "traveler": Style(
         "traveler", category={CardCategory.TRAVELER: 2.0, CardCategory.DESTINATION: 1.5},
         kind={CardKind.CRITTER: 0.8}, card=1.8, journey=1.5, resource={"twig": 0.8, "resin": 1.0, "pebble": 1.2, "berry": 0.8},
@@ -88,7 +90,33 @@ class ScriptedBot:
         value = card.base_points + style.category.get(card.category, 0.0) + style.kind.get(card.kind, 0.0)
         if card.category is CardCategory.PRODUCTION and obs.players[obs.viewer].season in (Season.WINTER, Season.SPRING):
             value += style.early_production
-        return value - style.cost * paid + 2.0  # playing a card beats most worker moves
+        value += style.event_chase * self._event_progress(obs, card)
+        return value - style.cost * paid + style.play_bonus
+
+    def _event_progress(self, obs: Observation, card) -> float:
+        """How many unclaimed events this card brings the city closer to."""
+        city = obs.players[obs.viewer].city
+        claimed = {event_id for event_id, _ in obs.claimed_events}
+        events = [e for e in self.data.events_of(EventKind.BASIC)] + [self.data.event_by_id[e] for e in obs.special_events]
+        progress = 0.0
+        for event in events:
+            if event.event_id in claimed:
+                continue
+            if card.card_id in event.req_cards and all(c.card_id != card.card_id for c in city):
+                progress += 1.0
+            for category, needed in event.req_categories:
+                have = sum(1 for c in city if self.data.card_by_id[c.card_id].category is category)
+                if card.category is category and have < needed:
+                    progress += 1.0
+        return progress
+
+    def _resource_value(self, obs: Observation, resource: str) -> float:
+        """A resource is worth more when cards in hand need it and less once plenty is held."""
+        me = obs.players[obs.viewer]
+        held = me.resources.get(resource)
+        need = sum(self.data.card_by_id[c].cost_of(Resource(resource)) for c in obs.hand)
+        factor = 1.5 if need > held else (0.5 if held >= 5 else 1.0)
+        return self.style.resource[resource] * factor
 
     def _place_value(self, obs: Observation, place_id: str) -> float:
         style = self.style
@@ -97,8 +125,8 @@ class ScriptedBot:
             return 2.5 + (1.0 if owner == obs.viewer else 0.0)
         loc = self.data.location_by_id[place_id]
         hand = len(obs.hand)
-        cards = min(loc.gain_card, max(0, HAND_LIMIT - hand))
-        value = sum(style.resource[res.value] * n for res, n in loc.gains)
+        cards = sum(max(0.0, 1.0 - (hand + i) / HAND_LIMIT) for i in range(loc.gain_card))
+        value = sum(self._resource_value(obs, res.value) * n for res, n in loc.gains)
         value += style.card * cards + style.point * loc.gain_vp + 1.2 * loc.gain_any
         value += style.journey * loc.journey_cost * 1.2
         if loc.effect:
