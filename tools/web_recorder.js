@@ -1,12 +1,14 @@
 /*
  * Records a game played in the forked web Everdell so it can be imported (src/game/webimport.py).
  *
- * Use: open the game page, wait for it to load, paste this whole file into the browser console
- * BEFORE taking any action, then play. Run it in each tab if you play both seats.
+ * Use: either let the dev server load it (copy this file to public/web_recorder.js in the web game and
+ * add a script tag for it to pages/_document.tsx, after NextScript), or paste the whole file into the
+ * browser console before taking any action. With the script tag it records every page automatically.
  * When the game is over, run  __everdellDownload()  in the console to save the log file.
  *
  * It logs, with every player secret removed:
- *   initial  the game and viewing-player state the page was loaded with
+ *   initial  the game and viewing-player state the page was first loaded with
+ *   load     the same, when the page is reloaded or you switch back to a seat
  *   update   each /api/game-updates response that changed the state (public game state, your private hand, legal inputs); the page state has keys gameJSON, viewingPlayerJSON, gameInputs
  *   action   each game input you send, in order, with the time
  * The log is also kept in localStorage under "everdellLog:<player id>" (one key per seat, so two tabs
@@ -58,10 +60,19 @@
     const viewer = props.viewingPlayerJSON && props.viewingPlayerJSON.playerId;
     const gameId = props.gameJSON && props.gameJSON.gameId;
     storageKey = "everdellLog:" + (viewer || "spectator") + ":" + gameId;
+    // A reload keeps what was logged before it: the saved log is loaded first.
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    } catch (e) {
+      saved = [];
+    }
+    log.push(...saved);
     lastStateId = props.gameJSON && props.gameJSON.gameState && props.gameJSON.gameState.gameStateId;
-    add("initial", { pageProps: props });
+    add(saved.length ? "load" : "initial", { pageProps: props });
+  } else {
+    console.warn("Everdell recorder: no initial page state found; the first state will be missing");
   }
-  else console.warn("Everdell recorder: no initial page state found; the first state will be missing");
 
   const originalFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {

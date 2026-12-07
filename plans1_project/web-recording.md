@@ -21,5 +21,4 @@ The page shows a player only their own hand until the game ends. With both tabs 
 can see every hand at every step, which lets it reproduce the cards drawn.
 
 ## Status
-The recorder is tested against a mock page only. The importer (`src/game/webimport.py`) is written
-against the first real log, so it waits for one recorded game.
+The recorder is verified on the live web game: one real Seat A move was captured as `initial`, `action` and `update` entries with no secrets (`data/games/web/sample-seatA-first-move.json`). The importer (`src/game/webimport.py`) is written against these logs.
