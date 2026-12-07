@@ -79,6 +79,7 @@ class GameRecord:
     initial_state: str | None = None  # GameState JSON for games dealt elsewhere (web games)
     result: dict = field(default_factory=dict)  # {"scores": [...], "winners": [...]}
     notes: str = ""
+    complete: bool = True  # False for a game recorded only up to some point
 
     @property
     def num_players(self) -> int:
@@ -96,6 +97,7 @@ class GameRecord:
             "schema": SCHEMA_VERSION, "record_id": self.record_id, "source": self.source,
             "players": [asdict(p) for p in self.players], "seed": self.seed,
             "initial_state": self.initial_state, "result": self.result, "notes": self.notes,
+            "complete": self.complete,
             "steps": [{"actor": s.actor, "action": encode(s.action), "expected": s.expected} for s in self.steps],
         }
 
@@ -108,6 +110,7 @@ class GameRecord:
             players=tuple(PlayerLabel(**p) for p in raw["players"]), seed=raw["seed"],
             steps=tuple(Step(s["actor"], decode(s["action"]), s.get("expected")) for s in raw["steps"]),
             initial_state=raw.get("initial_state"), result=raw.get("result", {}), notes=raw.get("notes", ""),
+            complete=raw.get("complete", True),
         )
 
 

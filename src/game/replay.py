@@ -88,6 +88,8 @@ def replay(record: GameRecord, data: GameDataLoader) -> ReplayReport:
                 return ReplayReport(record.record_id, index + 1,
                                     Divergence(index, "state_mismatch", "after step: " + ", ".join(bad)), state)
     count = len(record.steps)
+    if not state.game_over and not record.complete:
+        return ReplayReport(record.record_id, count, None, state)
     if not state.game_over:
         return ReplayReport(record.record_id, count, Divergence(count, "unfinished", "game is not over"), state)
     wanted = record.result

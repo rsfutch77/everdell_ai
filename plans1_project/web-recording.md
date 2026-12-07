@@ -22,3 +22,19 @@ can see every hand at every step, which lets it reproduce the cards drawn.
 
 ## Status
 The recorder is verified on the live web game: one real Seat A move was captured as `initial`, `action` and `update` entries with no secrets (`data/games/web/sample-seatA-first-move.json`). The importer (`src/game/webimport.py`) is written against these logs.
+
+## Importing
+Save one log per seat, put them in `data/games/web/`, then run
+`python -m tools.import_web_game <seatA log> <seatB log> --id <name> --player "Seat A:human:<strength>" --player "Seat B:human:<strength>"`.
+The record is saved to `data/games/web_games.jsonl` after it replays through the engine.
+
+Supported web inputs so far: `PLACE_WORKER`, `PLAY_CARD` (base cost, paired free play, Crane, Innkeeper,
+Judge and Dungeon payments), `CLAIM_EVENT`, `PREPARE_FOR_SEASON`. Every other input stops the import and
+names itself, so each new feature is added when a recorded game uses it. Not yet seen in a real game:
+visiting destination cards, the multi-step selections after a worker or card, the Fool target, and the
+end of the game.
+
+## Divergence log (requirement 7.6)
+- `game1`, 8 steps (worker placements, two Farms played from the Meadow and from hand, two Wives played
+  free by occupying the Farm): no divergence. Resources, hands, city, meadow, deck count and discard
+  count match the web state after every step.

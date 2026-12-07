@@ -247,7 +247,7 @@
 - [x] 7.4 Scripted bots
 - [x] 7.5 Bot game generation and held-out split
 - [x] 7.7 Sampled move previews
-- [ ] 7.3 Web importer and recorder snippet
+- [x] 7.3 Web importer and recorder snippet (supported inputs listed in `plans1_project/web-recording.md`)
 - [ ] 7.6 Divergence log from the first recorded human games
 
 #### Code Review Tasks
