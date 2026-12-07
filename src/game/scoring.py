@@ -2,7 +2,7 @@
 from src.game.city import pairs
 from src.game.data_loader import GameDataLoader
 from src.game.state import GameState, PlayerState
-from src.game.types import CardCategory, CardKind, EventKind
+from src.game.types import CardCategory, CardKind, EventKind, LocationKind
 
 ARCHITECT_CAP = 6
 WIFE_PAIR_BONUS = 3
@@ -18,6 +18,12 @@ def base_points(player: PlayerState, data: GameDataLoader) -> int:
 def token_points(player: PlayerState) -> int:
     """Point tokens held by the player plus those still on cards (Chapel, Clock Tower)."""
     return player.point_tokens + sum(c.tokens for c in player.city)
+
+
+def journey_points(player: PlayerState, data: GameDataLoader) -> int:
+    """Points printed on the Journey locations where this player's workers stay until the end."""
+    return sum(data.location_by_id[p].journey_cost for p in player.deployed
+               if p in data.location_by_id and data.location_by_id[p].kind is LocationKind.JOURNEY)
 
 
 def prosperity_bonus(player: PlayerState, data: GameDataLoader) -> int:
@@ -89,6 +95,7 @@ def score_breakdown(state: GameState, player_id: int, data: GameDataLoader) -> d
     return {
         "cards": base_points(player, data),
         "tokens": token_points(player),
+        "journey": journey_points(player, data),
         "prosperity": prosperity_bonus(player, data),
         "events": events_points(state, player_id, data),
     }

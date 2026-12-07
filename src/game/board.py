@@ -60,13 +60,14 @@ def draw_from_deck(state: GameState, count: int) -> tuple[GameState, tuple[str, 
 
 
 def draw_to_hand(state: GameState, player_id: int, count: int) -> GameState:
-    """Draw for a player, never past the hand limit. Cards that do not fit stay in the deck."""
-    player = state.player(player_id)
-    room = HAND_LIMIT - len(player.hand)
-    if room <= 0 or count <= 0:
+    """Draw `count` cards for a player. Cards beyond the hand limit are drawn and discarded."""
+    if count <= 0:
         return state
-    state, drawn = draw_from_deck(state, min(count, room))
-    return state.with_player(replace(player, hand=player.hand + drawn))
+    player = state.player(player_id)
+    room = max(0, HAND_LIMIT - len(player.hand))
+    state, drawn = draw_from_deck(state, count)
+    state = discard_cards(state, drawn[room:])
+    return state.with_player(replace(state.player(player_id), hand=player.hand + drawn[:room]))
 
 
 def discard_cards(state: GameState, cards: tuple[str, ...]) -> GameState:

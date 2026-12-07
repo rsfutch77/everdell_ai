@@ -183,10 +183,12 @@ class TestJourney:
         short = make_state(data, p0=dict(hand=("FARM",) * 3, season=Season.AUTUMN))
         assert "JOURNEY_FOUR" not in placements(short, data) and "JOURNEY_THREE" in placements(short, data)
 
-    def test_discarding_the_cost_scores_the_points(self, data):
+    def test_discarding_the_cost_scores_the_points_at_the_end(self, data):
+        from src.game.scoring import journey_points
         state = make_state(data, p0=dict(hand=("FARM", "MINE", "KING"), season=Season.AUTUMN))
         state = place(state, data, "JOURNEY_THREE")
         for card in ("FARM", "MINE"):
             state = choose(state, data, card)  # the last card is the only option and goes automatically
-        assert state.player(0).point_tokens == 3 and state.player(0).hand == ()
+        assert state.player(0).point_tokens == 0 and state.player(0).hand == ()
         assert len(state.discard) == 3 and state.pending == ()
+        assert journey_points(state.player(0), data) == 3

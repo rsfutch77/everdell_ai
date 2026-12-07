@@ -54,15 +54,42 @@ def production_pendings(state: GameState, player_id: int, data: GameDataLoader) 
     """The steps that activate every Production card in a city (Prepare for Season in spring and autumn).
 
     Only as many Husbands as there are Husband and Wife pairs activate."""
-    steps: list[Pending] = []
+    automatic: list[Pending] = []
+    asking: list[str] = []
     husbands_left = pairs(state.player(player_id).city)
     for card_id in production_cards(state, player_id, data):
         if card_id == HUSBAND:
             if husbands_left == 0:
                 continue
             husbands_left -= 1
-        steps.append(Pending("ACTIVATE", player_id, (player_id, card_id, 0)))
-    return tuple(steps)
+        if _asks_a_question(state, player_id, card_id, data):
+            asking.append(card_id)
+        else:
+            automatic.append(Pending("ACTIVATE", player_id, (player_id, card_id, 0)))
+    if len(set(asking)) > 1:
+        return tuple(automatic) + (Pending("PRODUCTION_ORDER", player_id, tuple(asking)),)
+    return tuple(automatic) + tuple(Pending("ACTIVATE", player_id, (player_id, c, 0)) for c in asking)
+
+
+def _asks_a_question(state: GameState, player_id: int, card_id: str, data: GameDataLoader) -> bool:
+    """Whether activating the card leaves a decision for the player."""
+    after = ACTIVATE[card_id](state, player_id, player_id, 0, data)
+    return len(after.pending) > len(state.pending)
+
+
+def _production_order_options(state, step, data):
+    return list(dict.fromkeys(step.args))
+
+
+@handler("PRODUCTION_ORDER", options=_production_order_options)
+def _resolve_production_order(state, step, option, data):
+    """args: the card ids still to activate. The player picks which goes next."""
+    rest = list(step.args)
+    rest.remove(option)
+    steps = [Pending("ACTIVATE", step.player, (step.player, option, 0))]
+    if rest:
+        steps.append(Pending("PRODUCTION_ORDER", step.player, tuple(rest)))
+    return push(state, *steps)
 
 
 @handler("ACTIVATE")

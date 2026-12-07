@@ -89,7 +89,8 @@ def _journey_options(state, step, data):
 
 @handler("JOURNEY", options=_journey_options)
 def _resolve_journey(state, step, option, data):
-    """args: (cards still to discard, points awarded at the end)."""
+    """args: (cards still to discard, points). The worker stays on the Journey and its points
+    are scored at the end of the game."""
     remaining, points = step.args
     hand = list(state.player(step.player).hand)
     hand.remove(option)
@@ -97,7 +98,7 @@ def _resolve_journey(state, step, option, data):
     state = replace(state, discard=state.discard + (option,))
     if remaining > 1:
         return push(state, Pending("JOURNEY", step.player, (remaining - 1, points)))
-    return gain_points(state, step.player, points)
+    return state
 
 
 def _meadow_pair_options(state, step, data):

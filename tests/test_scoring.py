@@ -84,7 +84,7 @@ class TestFinalScore:
         state = make_state(data, p0=dict(
             city=city_of("WIFE", "HUSBAND", "ARCHITECT", "KING"), resources=Resources(resin=1, pebble=1),
             point_tokens=3, events=events, event_points=4))
-        assert score_breakdown(state, 0, data) == {"cards": 10, "tokens": 3, "prosperity": 10, "events": 7}
+        assert score_breakdown(state, 0, data) == {"cards": 10, "tokens": 3, "journey": 0, "prosperity": 10, "events": 7}
         assert final_score(state, 0, data) == 30
 
     def test_tokens_on_cards_count(self, data):

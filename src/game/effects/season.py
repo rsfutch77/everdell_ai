@@ -5,13 +5,14 @@ from src.game.effects.common import add_to_hand_or_discard, edit
 from src.game.effects.core import production_pendings, replace_city_card
 from src.game.effects.destination import copyable_locations
 from src.game.pending import handler, push
-from src.game.state import GameState, Pending
-from src.game.types import Season
+from src.game.state import HAND_LIMIT, GameState, Pending
+from src.game.types import LocationKind, Season
 
 NEW_WORKERS = {Season.SPRING: 1, Season.SUMMER: 1, Season.AUTUMN: 2}
 PRODUCTION_SEASONS = (Season.SPRING, Season.AUTUMN)
 SUMMER_MEADOW_CARDS = 2
 CLOCK_TOWER = "CLOCK_TOWER"
+DONE = ("done",)
 
 
 def next_season(season: Season) -> Season | None:
@@ -56,7 +57,8 @@ def _resolve_season_start(state, step, option, data):
     player_id = step.player
     player = state.player(player_id)
     season = next_season(player.season)
-    state = edit(state, player_id, season=season, deployed=(),
+    stay = tuple(p for p in player.deployed if p in data.location_by_id and data.location_by_id[p].kind is LocationKind.JOURNEY)
+    state = edit(state, player_id, season=season, deployed=stay,
                  workers_total=player.workers_total + NEW_WORKERS[season])
     steps: list[Pending] = []
     if season in PRODUCTION_SEASONS:
@@ -67,12 +69,16 @@ def _resolve_season_start(state, step, option, data):
 
 
 def _meadow_options(state, step, data):
-    return list(dict.fromkeys(state.meadow))
+    """Meadow cards while the hand has room; the player may stop early ("up to 2 cards")."""
+    room = len(state.player(step.player).hand) < HAND_LIMIT
+    return (list(dict.fromkeys(state.meadow)) if room else []) + [DONE]
 
 
 @handler("MEADOW_TAKE", options=_meadow_options)
 def _resolve_meadow_take(state, step, option, data):
     """args: (cards still to take,). The meadow is refilled after each card."""
+    if option == DONE:
+        return state
     state = replenish_meadow(remove_from_meadow(state, (option,)))
     state = add_to_hand_or_discard(state, step.player, option)
     remaining = step.args[0] - 1

@@ -80,11 +80,25 @@ class TestSeasons:
             assert state.player(0).season is season
         assert state.player(0).workers_total == 6
 
-    def test_meadow_cards_go_to_hand_only_while_there_is_room(self, data):
+    def test_a_full_hand_takes_no_meadow_cards(self, data):
         meadow = ("FARM", "MINE") + ("KING",) * 6
         state = make_state(data, p0=full(Season.SPRING, workers=3, hand=("FARM",) * 8), meadow=meadow,
                            deck=("RUINS",) * 4)
         after = prepare(state, data)
-        after = choose(after, data, "FARM")
-        assert len(after.player(0).hand) == 8 and "FARM" in after.discard
+        assert after.pending == () and after.meadow == meadow and after.discard == state.discard
         assert after.player(0).resources == Resources()
+
+    def test_meadow_taking_stops_when_the_hand_fills(self, data):
+        meadow = ("FARM", "MINE") + ("KING",) * 6
+        state = make_state(data, p0=full(Season.SPRING, workers=3, hand=("FARM",) * 7), meadow=meadow,
+                           deck=("RUINS",) * 4)
+        after = choose(prepare(state, data), data, "MINE")
+        assert after.pending == () and len(after.player(0).hand) == 8 and after.player(0).hand[-1] == "MINE"
+        assert after.discard == state.discard
+
+    def test_meadow_taking_may_stop_early(self, data):
+        meadow = ("FARM", "MINE") + ("KING",) * 6
+        state = make_state(data, p0=full(Season.SPRING, workers=3, hand=("FARM",)), meadow=meadow,
+                           deck=("RUINS",) * 4)
+        after = choose(prepare(state, data), data, ("done",))
+        assert after.pending == () and len(after.player(0).hand) == 1 and after.meadow == meadow

@@ -28,11 +28,11 @@ Save one log per seat, put them in `data/games/web/`, then run
 `python -m tools.import_web_game <seatA log> <seatB log> --id <name> --player "Seat A:human:<strength>" --player "Seat B:human:<strength>"`.
 The record is saved to `data/games/web_games.jsonl` after it replays through the engine.
 
-Supported web inputs so far: `PLACE_WORKER`, `PLAY_CARD` (base cost, paired free play, Crane, Innkeeper,
-Judge and Dungeon payments), `CLAIM_EVENT`, `PREPARE_FOR_SEASON`. Every other input stops the import and
-names itself, so each new feature is added when a recorded game uses it. Not yet seen in a real game:
-visiting destination cards, the multi-step selections after a worker or card, the Fool target, and the
-end of the game.
+Supported web inputs: `PLACE_WORKER`, `PLAY_CARD` (base cost, paired free play, Crane, Innkeeper,
+Judge and Dungeon payments), `CLAIM_EVENT`, `PREPARE_FOR_SEASON`, `VISIT_DESTINATION_CARD`, and the follow-up
+`SELECT_*` and `DISCARD_CARDS` inputs. Every other input stops the import and names itself, so each new
+feature is added when a recorded game uses it. Not yet seen in a real game: the Fool target and the end
+of the game. Game 2 found four rule differences, recorded as A42 to A45 in `assumptions.md`.
 
 ## Divergence log (requirement 7.6)
 - `game1`, 8 steps (worker placements, two Farms played from the Meadow and from hand, two Wives played

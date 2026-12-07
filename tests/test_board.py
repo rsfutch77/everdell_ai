@@ -67,14 +67,20 @@ class TestDrawing:
         assert drawn == before[:3] and new.deck == before[3:]
         assert state.deck == before
 
-    def test_draw_to_hand_stops_at_the_hand_limit(self, state):
+    def test_cards_beyond_the_hand_limit_are_drawn_and_discarded(self, state):
         new = draw_to_hand(state, 1, 10)
         assert len(new.player(1).hand) == HAND_LIMIT
-        assert len(new.deck) == len(state.deck) - 2
+        assert len(new.deck) == len(state.deck) - 10
+        assert new.discard == state.discard + state.deck[HAND_LIMIT - len(state.player(1).hand):10]
 
-    def test_full_hand_draws_nothing(self, state):
+    def test_full_hand_draws_and_discards_every_card(self, state):
         full = draw_to_hand(state, 1, 10)
-        assert draw_to_hand(full, 1, 1) == full
+        more = draw_to_hand(full, 1, 1)
+        assert more.player(1).hand == full.player(1).hand
+        assert len(more.deck) == len(full.deck) - 1 and len(more.discard) == len(full.discard) + 1
+
+    def test_drawing_nothing_changes_nothing(self, state):
+        assert draw_to_hand(state, 1, 0) == state
 
     def test_empty_deck_reshuffles_discard(self, state):
         s = replace(state, deck=("FARM",), discard=("MINE", "KING", "WIFE"))

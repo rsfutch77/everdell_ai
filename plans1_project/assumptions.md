@@ -48,6 +48,10 @@ Every item here is something the engine relies on that has not been confirmed ag
 - [x] A39 The 3 berries paid for a Shepherd go to an opponent instead of the supply (printed on the card). With more than one opponent the next opponent who has not passed receives them; if all have passed they are lost. Applies to the final berry cost after any discount.
 - [x] A40 The Farm (and any Construction) lets one paired Critter be played free once: the occupied token is used up by either the Husband or the Wife.
 - [ ] A41 Tie-break after equal points: most achieved events, then most leftover resources (twig, resin, pebble, berry); still tied players share the win. Taken from requirement 6.2, not yet checked against the printed rulebook.
+- [x] A42 (owner confirmed, web game 1) A draw that overfills the hand is drawn, then the cards past 8 are discarded; cards are not left in the deck.
+- [x] A43 (web game 2) The summer Meadow take is "up to 2 cards": the player may stop early, and with a full hand the take is skipped.
+- [x] A44 (web game 2, matches the printed Journey text) A worker on a Journey location stays there for the rest of the game, and its points are scored at the end, not when the cards are discarded.
+- [x] A45 (web game 2) The player chooses the order in which interactive Production cards activate at Prepare for Season; cards that need no decision activate first.
 
 ## Known rule differences from the old engine (replaced by this rewrite)
 - Forest locations were placeholders granting a single resource.

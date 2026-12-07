@@ -91,9 +91,9 @@ class TestRefusals:
         def change(log):
             for e in log:
                 if e["kind"] == "action":
-                    e["gameInput"]["inputType"] = "SELECT_CARDS"
+                    e["gameInput"]["inputType"] = "GAME_END"
                     return
-        with pytest.raises(WebImportError, match="unsupported web input SELECT_CARDS"):
+        with pytest.raises(WebImportError, match="unsupported web input GAME_END"):
             import_game(data, [edited(tmp_path, SEAT_A, change), SEAT_B], "x", LABELS)
 
     def test_unknown_names_are_reported(self, data, tmp_path):
@@ -110,3 +110,21 @@ class TestRefusals:
             log[:] = [e for e in log if e["kind"] != "action"]
         with pytest.raises(WebImportError, match="no complete step"):
             import_game(data, [edited(tmp_path, SEAT_A, strip), edited(tmp_path, SEAT_B, strip)], "x", LABELS)
+
+
+class TestSecondGame:
+    """A longer game: selections, destination visits, events, season changes and a Journey."""
+
+    @pytest.fixture(scope="class")
+    def second(self, data) -> GameRecord:
+        return import_game(data, [WEB / "game2-seatA.json", WEB / "game2-seatB.json"], "web-game2", LABELS)
+
+    def test_imports_and_replays_without_divergence(self, second, data):
+        assert len(second.steps) == 59
+        assert replay(second, data).ok
+
+    def test_journey_worker_stays_and_scores_at_the_end(self, second, data):
+        from src.game.scoring import journey_points
+        final = replay(second, data).final_state
+        assert "JOURNEY_TWO" in final.player(1).deployed
+        assert journey_points(final.player(1), data) == 2 and final.player(1).point_tokens == 0

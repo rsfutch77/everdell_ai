@@ -57,4 +57,5 @@
   [x] 7.4 Scripted strategy bots (several distinct styles) that play whole games through `legal_actions`
   [x] 7.5 Bulk generation of bot games to `data/games/`, with a held-out share that is never trained on
   [ ] 7.6 Divergence log: every rule difference between the web game and the engine is judged and recorded in `assumptions.md`
+  [ ] 7.8 Record more web games (aim for 10) and keep importing them; each new divergence goes to 7.6
   [x] 7.7 Move preview samples draws from unseen cards instead of reading the real deck (Crucible step 2)

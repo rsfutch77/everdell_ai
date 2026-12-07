@@ -18,6 +18,10 @@ from src.game.observation import Observation
 from src.game.state import GameState, Pending, PlayerState
 
 
+# Decisions whose arguments name cards without revealing them (the cards are already in a city).
+NAMES_ONLY = ("PRODUCTION_ORDER",)
+
+
 def unseen_cards(obs: Observation, data: GameDataLoader) -> list[str]:
     """Every card the viewer cannot place: the full deck minus the hand, cities, meadow,
     prisoners, tucked cards and cards revealed to the viewer by the decision in progress."""
@@ -26,7 +30,7 @@ def unseen_cards(obs: Observation, data: GameDataLoader) -> list[str]:
         seen += Counter(c.card_id for c in player.city) + Counter(player.tucked)
         for card in player.city:
             seen += Counter(card.prisoners)
-    if obs.pending_player == obs.viewer:
+    if obs.pending_player == obs.viewer and obs.pending_kind not in NAMES_ONLY:
         seen += Counter(a for a in _flatten(obs.pending_args) if a in data.card_by_id)
     pool = Counter(data.deck_card_ids()) - seen
     return sorted(pool.elements())

@@ -1,35 +1,40 @@
 """Import games recorded from the web Everdell (tools/web_recorder.js) as `GameRecord`s.
 
 One log per seat is needed, because a page only shows its own player's hand. The logs are merged by
-the web game's state id. Each web input is matched to the engine action it stands for by looking at
-the engine's legal actions, so an input the engine does not allow is reported, not guessed.
+the web game's state id (ids can skip, so each step runs from one known state to the next).
 
-The web game never shows the deck order. The cards that left the deck at each step are read from
-changes in the hands and the meadow, and the order inside one step is found by trying each order
-against the engine, so the record carries a deck that replays exactly."""
+Each web input becomes the engine actions it stands for. A starting input (a worker, a card, an event,
+a season) is matched against the engine's legal actions. A follow-up selection is matched by searching
+the engine's `Choose` actions for the shortest sequence that reaches the web game's next state. An input
+the engine does not allow, or a result that differs, stops the import with a message naming the step.
+
+The web game never shows the deck order. The cards that left the deck during a step are read from the
+cards that became visible (hands, meadow, cities); cards drawn and discarded unseen are filled from
+cards never seen later. The order inside one step is found by trying each against the engine, so the
+record carries a deck that replays exactly."""
 import itertools
 import json
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from src.game.actions import Action, CardSource, ClaimEvent, PaymentKind, PlaceWorker, PlayCard, PrepareForSeason
+from src.game.actions import Action, Choose
 from src.game.data_loader import GameDataLoader
 from src.game.engine import apply_action, legal_actions
 from src.game.errors import IllegalActionError
 from src.game.record import GameRecord, PlayerLabel, Step
-from src.game.replay import differences
-from src.game.state import GameState, PlayerState, Resources
-from src.game.types import LocationKind, Season
+from src.game.replay import acting_player, differences
+from src.game.state import GameState, PlayerState
+from src.game.types import LocationKind
+from src.game.webmap import (
+    SEASONS, SIMPLE_INPUTS, Names, WebImportError, counter_gains, head_action, option_fits, resources_of,
+)
 
-SEASONS = {"Winter": Season.WINTER, "Spring": Season.SPRING, "Summer": Season.SUMMER, "Autumn": Season.AUTUMN}
-NUMBER_WORDS = {"3": "three", "4": "four"}
 MAX_ORDERINGS = 5040
-PAYMENT_CARD_KINDS = {"Crane": PaymentKind.CRANE, "Innkeeper": PaymentKind.INNKEEPER, "Judge": PaymentKind.JUDGE}
-
-
-class WebImportError(Exception):
-    """The logs cannot be turned into a faithful record. The message says where and why."""
+MAX_CHOICES = 6
+MAX_SPAN = 3
+PADDING_CARD = "FARM"  # fills the deck below the cards that matter; drawing it shows up as a mismatch
+PENDING_INPUTS = ("SELECT_", "DISCARD_CARDS")
 
 
 @dataclass
@@ -38,36 +43,8 @@ class _Seat:
     player_id: str
     games: dict[int, dict] = field(default_factory=dict)  # state id -> public game state
     hands: dict[int, list[str]] = field(default_factory=dict)  # state id -> this seat's hand
+    inputs: dict[int, list[str]] = field(default_factory=dict)  # state id -> input types offered to this seat
     actions: list[tuple[int, dict]] = field(default_factory=list)  # (state id when sent, game input)
-
-
-class _Names:
-    """Web names to engine ids."""
-
-    def __init__(self, data: GameDataLoader):
-        self.card = {c.name: c.card_id for c in data.cards}
-        self.location = {}
-        for loc in data.locations:
-            web = loc.location_id.split("_", 1)[1] if loc.kind in (LocationKind.BASIC, LocationKind.FOREST) else loc.location_id
-            self.location[web] = loc.location_id
-        self.event = {e.name.lower(): e.event_id for e in data.events}
-
-    def card_id(self, name: str) -> str:
-        if name not in self.card:
-            raise WebImportError(f"unknown card name {name!r}")
-        return self.card[name]
-
-    def location_id(self, name: str) -> str:
-        if name not in self.location:
-            raise WebImportError(f"unknown location {name!r}")
-        return self.location[name]
-
-    def event_id(self, name: str) -> str:
-        count, _, rest = name.partition(" ")
-        key = f"{NUMBER_WORDS[count]} {rest}".lower() if count in NUMBER_WORDS else name.lower()
-        if key not in self.event:
-            raise WebImportError(f"unknown event {name!r}")
-        return self.event[key]
 
 
 def read_seat_log(path: Path | str) -> _Seat:
@@ -81,14 +58,17 @@ def read_seat_log(path: Path | str) -> _Seat:
                 seat.actions.append((current, entry["gameInput"]))
             continue
         if entry["kind"] in ("initial", "load"):
-            game, me = entry["pageProps"]["gameJSON"]["gameState"], entry["pageProps"]["viewingPlayerJSON"]
+            props = entry["pageProps"]
+            game, me, offered = props["gameJSON"]["gameState"], props["viewingPlayerJSON"], props["gameInputs"]
         else:
-            game, me = entry["response"]["game"]["gameState"], entry["response"]["viewingPlayer"]
+            res = entry["response"]
+            game, me, offered = res["game"]["gameState"], res["viewingPlayer"], res["gameInputs"]
         if me is None:
             raise WebImportError(f"{path}: a spectator log has no hands")
         seat = seat or _Seat(str(path), me["playerId"])
         current = game["gameStateId"]
         seat.games[current] = game
+        seat.inputs[current] = [i["inputType"] for i in offered]
         if me.get("cardsInHand") is not None:
             seat.hands[current] = list(me["cardsInHand"])
     if seat is None:
@@ -96,22 +76,18 @@ def read_seat_log(path: Path | str) -> _Seat:
     return seat
 
 
-def _resources(web: dict) -> Resources:
-    return Resources(twig=web.get("TWIG", 0), resin=web.get("RESIN", 0), pebble=web.get("PEBBLE", 0), berry=web.get("BERRY", 0))
-
-
-def _city_ids(player: dict, names: _Names) -> list[str]:
+def _city_ids(player: dict, names: Names) -> list[str]:
     ids = []
     for name, copies in player["playedCards"].items():
         ids.extend([names.card_id(name)] * len(copies))
     return sorted(ids)
 
 
-def _expected(game: dict, hands: dict[str, list[str]], names: _Names) -> dict:
+def _expected(game: dict, hands: dict[str, list[str]], names: Names) -> dict:
     """The comparable facts of a web state, as `replay.snapshot` fields."""
     players = []
     for player in game["players"]:
-        res = _resources(player["resources"])
+        res = resources_of(player["resources"])
         fields = {
             "resources": [res.twig, res.resin, res.pebble, res.berry], "tokens": player["resources"].get("VP", 0),
             "city": _city_ids(player, names), "workers": player["numWorkers"],
@@ -128,7 +104,17 @@ def _expected(game: dict, hands: dict[str, list[str]], names: _Names) -> dict:
     }
 
 
-def _initial_state(game: dict, hands: dict[str, list[str]], names: _Names, data: GameDataLoader) -> GameState:
+def _visible(game: dict, hands: dict[str, list[str]], names: Names) -> Counter:
+    """Every card id that can be seen: known hands, the meadow and every city."""
+    seen = Counter(names.card_id(c) for c in game["meadowCards"])
+    for player in game["players"]:
+        seen.update(_city_ids(player, names))
+    for hand in hands.values():
+        seen.update(names.card_id(c) for c in hand)
+    return seen
+
+
+def _initial_state(game: dict, hands: dict[str, list[str]], names: Names, data: GameDataLoader) -> GameState:
     players = []
     for index, player in enumerate(game["players"]):
         players.append(PlayerState(
@@ -143,165 +129,244 @@ def _initial_state(game: dict, hands: dict[str, list[str]], names: _Names, data:
         forest=tuple(forest), special_events=tuple(specials), current_player=ids.index(game["activePlayerId"]))
 
 
-def _resolve(state: GameState, web_input: dict, names: _Names, data: GameDataLoader) -> Action:
-    """The engine action for one web input. It must be one of the engine's legal actions."""
-    kind, options = web_input["inputType"], web_input.get("clientOptions") or {}
-    legal = legal_actions(state, data)
-    if kind == "PREPARE_FOR_SEASON":
-        wanted: list[Action] = [PrepareForSeason()]
-    elif kind == "PLACE_WORKER":
-        wanted = [PlaceWorker(names.location_id(options["location"]))]
-    elif kind == "CLAIM_EVENT":
-        wanted = [ClaimEvent(names.event_id(options["event"]))]
-    elif kind == "PLAY_CARD":
-        wanted = _play_candidates(web_input, names, legal)
-    else:
-        raise WebImportError(f"unsupported web input {kind}")
-    found = [a for a in legal if a in wanted]
-    if not found:
-        raise WebImportError(f"{kind} {json.dumps(options)[:160]} is not legal in the engine")
-    if len(found) > 1:
-        raise WebImportError(f"{kind} matches {len(found)} engine actions: {found[:3]}")
-    return found[0]
+def _is_complete(web_input: dict) -> bool:
+    """False for the empty probes the web page sends while a player is still choosing."""
+    options = web_input.get("clientOptions")
+    key = {"PLAY_CARD": "card", "PLACE_WORKER": "location", "CLAIM_EVENT": "event",
+           "VISIT_DESTINATION_CARD": "playedCard"}.get(web_input["inputType"])
+    return bool(options and options.get(key)) if key else True
 
 
-def _play_candidates(web_input: dict, names: _Names, legal: list[Action]) -> list[Action]:
-    options = web_input["clientOptions"]
-    card_id = names.card_id(options["card"])
-    source = CardSource.MEADOW if options.get("source") == "MEADOW" else CardSource.HAND
-    pay = options["paymentOptions"]
-    cost = _resources(pay.get("resources") or {})
-    use_card = pay.get("cardToUse")
-    matches = [a for a in legal if isinstance(a, PlayCard) and a.card_id == card_id and a.source is source
-               and a.payment.cost == cost]
-    if pay.get("useAssociatedCard"):
-        return [a for a in matches if a.payment.kind is PaymentKind.PAIRED]
-    if pay.get("cardToDungeon"):
-        return [a for a in matches if a.payment.kind is PaymentKind.DUNGEON]
-    if use_card:
-        kind = PAYMENT_CARD_KINDS.get(use_card)
-        return [a for a in matches if a.payment.kind is kind]
-    return [a for a in matches if a.payment.kind is PaymentKind.BASE]
+class _Game:
+    """The merged logs of one game, and the engine run that follows them."""
 
+    def __init__(self, data: GameDataLoader, seat_paths, labels):
+        self.data = data
+        self.names = Names(data)
+        self.seats = [read_seat_log(p) for p in seat_paths]
+        self.games: dict[int, dict] = {}
+        for seat in self.seats:
+            self.games.update(seat.games)
+        self.player_ids = [p["playerId"] for p in next(iter(self.games.values()))["players"]]
+        if sorted(s.player_id for s in self.seats) != sorted(self.player_ids):
+            raise WebImportError("there must be exactly one log for every seat")
+        if len(labels) != len(self.player_ids):
+            raise WebImportError("one label is needed for every seat")
+        self.seat_of = {s.player_id: s for s in self.seats}
+        self.ids = sorted(self.games)
 
-def _gains(before: list[str], after: list[str]) -> list[str]:
-    return sorted((Counter(after) - Counter(before)).elements())
+    def hands_at(self, state_id: int) -> dict[str, list[str]]:
+        return {s.player_id: s.hands[state_id] for s in self.seats if state_id in s.hands}
 
+    def start_hands(self) -> dict[str, list[str]]:
+        first, hands = self.ids[0], {}
+        for seat in self.seats:
+            known = sorted(i for i in seat.hands if i >= first)
+            if not known:
+                raise WebImportError(f"{seat.path}: no hand was recorded")
+            hands[seat.player_id] = seat.hands[known[0]]
+            for later in self.ids[:self.ids.index(known[0]) + 1]:
+                count = next(p for p in self.games[later]["players"] if p["playerId"] == seat.player_id)["numCardsInHand"]
+                if count != len(hands[seat.player_id]):
+                    raise WebImportError(f"{seat.path}: hand changed before it was first recorded")
+        return hands
 
-def _orderings(cards: list[str]):
-    unique = list(dict.fromkeys(itertools.permutations(cards))) if len(cards) <= 7 else [tuple(cards)]
-    return unique[:MAX_ORDERINGS]
+    def web_action(self, state_id: int) -> dict | None:
+        actor = self.games[state_id]["activePlayerId"]
+        sent = [a for sid, a in self.seat_of[actor].actions if sid == state_id and _is_complete(a)]
+        return sent[-1] if sent else None
+
+    def span_inputs(self, i: int, span: int) -> list[dict] | None:
+        """The web inputs for steps i .. i+span-1 when they are one player's start and follow-ups."""
+        if i + span >= len(self.ids):
+            return None
+        inputs = []
+        for k in range(i, i + span):
+            sent = self.web_action(self.ids[k])
+            first = k == i
+            if sent is None or (not first and not sent["inputType"].startswith(PENDING_INPUTS)):
+                return None
+            if self.games[self.ids[k]]["activePlayerId"] != self.games[self.ids[i]]["activePlayerId"]:
+                return None
+            inputs.append(sent)
+        return inputs
+
+    def still_pending(self, state_id: int) -> bool | None:
+        """Whether the acting seat is still being asked to choose, from its own log; None if unknown."""
+        offered = self.seat_of[self.games[state_id]["activePlayerId"]].inputs.get(state_id)
+        return None if offered is None else any(i.startswith(PENDING_INPUTS) for i in offered)
 
 
 def import_game(data: GameDataLoader, seat_paths: list[Path | str], record_id: str,
                 labels: tuple[PlayerLabel, ...]) -> GameRecord:
     """Merge the seat logs of one game into a record that replays through the engine."""
-    names = _Names(data)
-    seats = [read_seat_log(p) for p in seat_paths]
-    games: dict[int, dict] = {}
-    for seat in seats:
-        games.update(seat.games)
-    player_ids = [p["playerId"] for p in next(iter(games.values()))["players"]]
-    if sorted(s.player_id for s in seats) != sorted(player_ids):
-        raise WebImportError("there must be exactly one log for every seat")
-    if len(labels) != len(player_ids):
-        raise WebImportError("one label is needed for every seat")
-    seat_of = {s.player_id: s for s in seats}
-
-    def hands_at(state_id: int) -> dict[str, list[str]]:
-        return {s.player_id: s.hands[state_id] for s in seats if state_id in s.hands}
-
-    first = min(games)
-    start_hands = {}
-    for seat in seats:
-        known = sorted(i for i in seat.hands if i >= first)
-        if not known:
-            raise WebImportError(f"{seat.path}: no hand was recorded")
-        start_hands[seat.player_id] = seat.hands[first] if first in seat.hands else seat.hands[known[0]]
-        if first not in seat.hands:
-            for later in range(first, known[0] + 1):
-                count = next(p for p in games[later]["players"] if p["playerId"] == seat.player_id)["numCardsInHand"]
-                if count != len(start_hands[seat.player_id]):
-                    raise WebImportError(f"{seat.path}: hand changed before it was first recorded")
-    state = _initial_state(games[first], start_hands, names, data)
-    first_game = games[first]
+    web = _Game(data, seat_paths, labels)
+    names, ids = web.names, web.ids
+    start_hands = web.start_hands()
+    state = _initial_state(web.games[ids[0]], start_hands, names, data)
     pool = Counter(data.deck_card_ids()) - Counter(state.meadow)
     for hand in start_hands.values():
         pool -= Counter(names.card_id(c) for c in hand)
-    deck_total = first_game["deck"]["numCards"]
+    deck_total = web.games[ids[0]]["deck"]["numCards"]
     if sum(pool.values()) != deck_total:
         raise WebImportError(f"{sum(pool.values())} unseen cards but the web deck holds {deck_total}")
-    filler = list(pool.elements())
 
+    plan = _plan_draws(web, start_hands, pool)
+    unseen = list(plan.free.elements())
     steps: list[Step] = []
     prefix: list[str] = []
-    current = first
     note = ""
-    while current + 1 in games:
-        game, after = games[current], games[current + 1]
-        actor = game["activePlayerId"]
-        sent = [a for sid, a in seat_of[actor].actions if sid == current and _is_complete(a)]
-        if not sent:
-            note = f"stopped at web state {current}: no input from the acting seat"
+    i = 0
+    while i < len(ids) - 1:
+        here = ids[i]
+        if web.web_action(here) is None:
+            note = f"stopped at web state {here}: no input from the acting seat"
             break
         try:
-            action = _resolve(state, sent[-1], names, data)
+            state, new_steps, chosen, span, unseen = _follow(web, plan, state, i, unseen)
         except WebImportError as error:
-            raise WebImportError(f"web state {current}: {error}") from error
-        expected = _expected(after, hands_at(current + 1), names)
-        hands_before = start_hands if current == first else hands_at(current)
-        drawn = _drawn(game, after, hands_before, hands_at(current + 1), names)
-        state, chosen = _apply_with_deck(state, action, expected, drawn, filler, after["deck"]["numCards"], data)
+            raise WebImportError(f"web state {here}: {error}") from error
+        steps.extend(new_steps)
         prefix.extend(chosen)
-        steps.append(Step(player_ids.index(actor), action, expected))
-        current += 1
+        i += span
     if not steps:
         raise WebImportError("no complete step was found in the logs")
-    start = _initial_state(games[first], start_hands, names, data)
-    tail = Counter(data.deck_card_ids()) - Counter(start.meadow) - Counter(prefix)
-    for hand in start_hands.values():
-        tail -= Counter(names.card_id(c) for c in hand)
-    deck = tuple(prefix) + tuple(tail.elements())
-    start = replace(start, deck=deck)
+    start = _initial_state(web.games[ids[0]], start_hands, names, data)
+    tail = pool - Counter(prefix)
+    if any(n < 0 for n in tail.values()):
+        raise WebImportError("a card was drawn more often than it exists")
+    start = replace(start, deck=tuple(prefix) + tuple(tail.elements()))
     return GameRecord(record_id, "web", labels, None, tuple(steps), start.to_json(), {}, note, complete=False)
 
 
-def _is_complete(web_input: dict) -> bool:
-    """False for the empty probes the web page sends while a player is still choosing."""
-    options = web_input.get("clientOptions")
-    if web_input["inputType"] in ("PLAY_CARD",):
-        return bool(options and options.get("card"))
-    if web_input["inputType"] == "PLACE_WORKER":
-        return bool(options and options.get("location"))
-    if web_input["inputType"] == "CLAIM_EVENT":
-        return bool(options and options.get("event"))
-    return True
+@dataclass
+class _Plan:
+    observed: list[list[str]]  # per step: cards that became visible
+    hidden: list[int]  # per step: cards drawn that were never seen
+    free: Counter  # cards never seen in any step, available to fill hidden draws
 
 
-def _drawn(before: dict, after: dict, hands_before: dict, hands_after: dict, names: _Names) -> list[str]:
-    """Card ids that left the deck during one step: gains in every known hand, and in the meadow."""
-    cards = _gains([names.card_id(c) for c in before["meadowCards"]], [names.card_id(c) for c in after["meadowCards"]])
-    for player_id, hand in hands_after.items():
-        if player_id not in hands_before:
-            raise WebImportError("a hand is missing for a step: both seats' logs must cover it")
-        cards += _gains([names.card_id(c) for c in hands_before[player_id]], [names.card_id(c) for c in hand])
-    return cards
+def _plan_draws(web: _Game, start_hands: dict, pool: Counter) -> _Plan:
+    names, observed, hidden = web.names, [], []
+    for here, after_id in zip(web.ids, web.ids[1:]):
+        game, after = web.games[here], web.games[after_id]
+        hands_after = web.hands_at(after_id)
+        hands_before = start_hands if here == web.ids[0] else web.hands_at(here)
+        known = set(hands_after) & set(hands_before)
+        seen_after = _visible(after, {p: hands_after[p] for p in known}, names)
+        seen_prev = _visible(game, {p: hands_before[p] for p in known}, names)
+        gained = counter_gains(seen_prev, seen_after)
+        count = game["deck"]["numCards"] - after["deck"]["numCards"]
+        # A card revealed by an effect (Postal Pigeon) leaves the deck one step before it is seen.
+        for card in gained[count:] if count < len(gained) else []:
+            earlier = next((k for k in range(len(hidden) - 1, -1, -1) if hidden[k] > 0), None)
+            if earlier is None:
+                raise WebImportError(f"web state {here}: {card} appeared but no earlier draw was unseen")
+            observed[earlier].append(card)
+            hidden[earlier] -= 1
+        gained = gained[:count]
+        observed.append(gained)
+        hidden.append(count - len(gained))
+    taken = Counter(card for cards in observed for card in cards)
+    return _Plan(observed, hidden, pool - taken)
 
 
-def _apply_with_deck(state: GameState, action: Action, expected: dict, drawn: list[str], filler: list[str],
-                     deck_after: int, data: GameDataLoader) -> tuple[GameState, list[str]]:
-    """Apply `action` with each order of the drawn cards on top of the deck until the engine agrees."""
-    padding = tuple(filler[:deck_after])
-    last_error = ""
+def _follow(web: _Game, plan, state: GameState, i: int, unseen: list[str]):
+    """Run the web input at step `i`. When one engine decision stands for several web inputs (a payment
+    followed by a gain), the next inputs of the same player are merged in, up to MAX_SPAN."""
+    failure = ""
+    for span in range(1, MAX_SPAN + 1):
+        sents = web.span_inputs(i, span)
+        if sents is None:
+            break
+        after_id = web.ids[i + span]
+        expected = _expected(web.games[after_id], web.hands_at(after_id), web.names)
+        observed = [c for k in range(i, i + span) for c in plan.observed[k]]
+        hidden = sum(plan.hidden[i:i + span])
+        extra, rest = unseen[:hidden], unseen[hidden:]
+        try:
+            result, steps, chosen = _apply_web_action(web, state, sents, expected, observed, extra, rest, after_id)
+        except WebImportError as error:
+            failure = str(error)
+            continue
+        return result, steps, chosen, span, rest
+    raise WebImportError(failure or "no engine action matched")
+
+
+def _apply_web_action(web: _Game, state: GameState, sents: list[dict], expected: dict, observed: list[str],
+                      extra: list[str], tail: list[str], after_id: int):
+    """Find the engine actions and deck order that turn `state` into the web state `after_id`."""
+    data, sent = web.data, sents[0]
+    kind = sent["inputType"]
+    if kind not in SIMPLE_INPUTS and not kind.startswith(PENDING_INPUTS):
+        raise WebImportError(f"unsupported web input {kind}")
+    pending_after = web.still_pending(after_id)
+    drawn = list(observed) + list(extra)
+    room = expected["deck_size"]
+    padding = tuple(tail[:room]) + (PADDING_CARD,) * max(0, room - len(tail))
+    atoms = set().union(*(web.names.atoms([item.get("clientOptions") or {}, item.get("cardContext")]) for item in sents))
+    vocabulary = set(web.names.card.values()) | set(web.names.location.values()) | {"twig", "resin", "pebble", "berry"}
+    last_error = "no engine action matched"
     for order in _orderings(drawn):
         trial = replace(state, deck=tuple(order) + padding)
+        actions: list[Action] = []
         try:
-            result = apply_action(trial, action, data)
+            if kind in SIMPLE_INPUTS:
+                action = head_action(sent, legal_actions(trial, data), web.names, web.player_ids)
+                actions = [action]
+                start = [apply_action(trial, action, data)]
+            else:
+                start = [trial]
         except IllegalActionError as error:
             last_error = str(error)
             continue
-        bad = differences(expected, result)
-        if not bad:
-            return result, list(order)
-        last_error = "differs in " + ", ".join(bad)
-    raise WebImportError(f"engine disagrees with the web game after {action}: {last_error}")
+        found = _search(start[0], expected, pending_after, atoms, vocabulary, data)
+        if found is None:
+            last_error = f"engine state differs after {actions or kind}: {_why(start[0], expected)}"
+            continue
+        result, choices = found
+        steps = _as_steps(state, trial, actions + choices, data)
+        steps[-1] = replace(steps[-1], expected=expected)
+        return result, steps, list(order)
+    raise WebImportError(f"engine disagrees with the web game: {last_error}")
+
+
+def _why(state: GameState, expected: dict) -> str:
+    parts = differences(expected, state)
+    if state.pending:
+        parts.append(f"engine waits on {state.pending[0].kind} for player {state.pending[0].player}")
+    return ", ".join(parts) or "pending decision"
+
+
+def _as_steps(before: GameState, trial: GameState, actions: list[Action], data: GameDataLoader) -> list[Step]:
+    steps, state = [], trial
+    for action in actions:
+        steps.append(Step(acting_player(state), action))
+        state = apply_action(state, action, data)
+    return steps
+
+
+def _search(state: GameState, expected: dict, pending_after: bool | None, atoms: set[str], vocabulary: set[str],
+            data: GameDataLoader) -> tuple[GameState, list[Action]] | None:
+    """The shortest run of `Choose` actions from `state` that matches the web state."""
+    frontier = [(state, [])]
+    for _ in range(MAX_CHOICES + 1):
+        for current, chosen in frontier:
+            if not differences(expected, current) and (pending_after is None or bool(current.pending) == pending_after):
+                return current, chosen
+        following = []
+        for current, chosen in frontier:
+            if not current.pending:
+                continue
+            for action in legal_actions(current, data):
+                if isinstance(action, Choose) and option_fits(action.option, atoms, vocabulary):
+                    following.append((apply_action(current, action, data), chosen + [action]))
+        if not following:
+            return None
+        frontier = following
+    return None
+
+
+def _orderings(cards: list[str]):
+    unique = list(dict.fromkeys(itertools.permutations(cards))) if len(cards) <= 7 else [tuple(cards)]
+    return unique[:MAX_ORDERINGS]
