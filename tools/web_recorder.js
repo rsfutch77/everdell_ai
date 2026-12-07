@@ -7,9 +7,10 @@
  *
  * It logs, with every player secret removed:
  *   initial  the game and viewing-player state the page was loaded with
- *   update   each /api/game-updates response (public game state, your private hand, legal inputs)
+ *   update   each /api/game-updates response that changed the state (public game state, your private hand, legal inputs); the page state has keys gameJSON, viewingPlayerJSON, gameInputs
  *   action   each game input you send, in order, with the time
- * The log is also kept in localStorage under "everdellLog" in case the tab is closed.
+ * The log is also kept in localStorage under "everdellLog:<player id>" (one key per seat, so two tabs
+ * never overwrite each other) in case the tab is closed. Repeated polls of an unchanged state are skipped.
  */
 (function () {
   if (window.__everdellRecorder) {
@@ -18,6 +19,8 @@
   }
   const SECRET_KEYS = new Set(["playerSecret", "playerSecretUNSAFE"]);
   const log = [];
+  let storageKey = "everdellLog";
+  let lastStateId = null;
 
   function clean(value) {
     if (Array.isArray(value)) return value.map(clean);
@@ -34,7 +37,7 @@
   function add(kind, body) {
     log.push({ kind, t: Date.now(), ...clean(body) });
     try {
-      localStorage.setItem("everdellLog", JSON.stringify(log));
+      localStorage.setItem(storageKey, JSON.stringify(log));
     } catch (e) {
       /* storage full: the in-memory log is still complete */
     }
@@ -51,7 +54,13 @@
   }
 
   const props = pageProps();
-  if (props) add("initial", { pageProps: props });
+  if (props) {
+    const viewer = props.viewingPlayerJSON && props.viewingPlayerJSON.playerId;
+    const gameId = props.gameJSON && props.gameJSON.gameId;
+    storageKey = "everdellLog:" + (viewer || "spectator") + ":" + gameId;
+    lastStateId = props.gameJSON && props.gameJSON.gameState && props.gameJSON.gameState.gameStateId;
+    add("initial", { pageProps: props });
+  }
   else console.warn("Everdell recorder: no initial page state found; the first state will be missing");
 
   const originalFetch = window.fetch.bind(window);
@@ -68,7 +77,14 @@
     const response = await originalFetch(input, init);
     if (url.includes("/api/game-updates") && response.status === 200) {
       response.clone().json().then(
-        (json) => add("update", { response: json }),
+        (json) => {
+          const game = json.game || json.gameJSON;
+          const id = game && game.gameState && game.gameState.gameStateId;
+          if (id !== lastStateId) {
+            lastStateId = id;
+            add("update", { response: json });
+          }
+        },
         () => {}
       );
     }

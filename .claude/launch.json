@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "everdell-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/tmog7/Desktop/Working/everdell_workspace/everdell_web/dev-server.js"],
+      "port": 3000
+    }
+  ]
+}
