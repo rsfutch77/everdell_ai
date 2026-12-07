@@ -38,3 +38,12 @@ of the game. Game 2 found four rule differences, recorded as A42 to A45 in `assu
 - `game1`, 8 steps (worker placements, two Farms played from the Meadow and from hand, two Wives played
   free by occupying the Farm): no divergence. Resources, hands, city, meadow, deck count and discard
   count match the web state after every step.
+
+## Playing against a bot
+
+`tools/web_bot.js` (with `tools/web_bot_data.js`, built by `python -m tools.build_web_bot_data`) plays one seat
+from inside that seat's browser tab, so the player secret stays in the browser. Copy the three files to
+`public/` in the web game; `_document.tsx` loads them after the recorder. Open Seat B's link, run
+`__everdellBot.start()` in the console, then play Seat A in its own tab. The bot proposes moves best first
+and the server refuses illegal ones, so a refused move changes nothing and is not logged. It stops by itself
+at an input it cannot answer. It does not yet visit destination cards. Save both logs as usual.

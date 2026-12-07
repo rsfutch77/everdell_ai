@@ -10,7 +10,7 @@
  *   initial  the game and viewing-player state the page was first loaded with
  *   load     the same, when the page is reloaded or you switch back to a seat
  *   update   each /api/game-updates response that changed the state (public game state, your private hand, legal inputs); the page state has keys gameJSON, viewingPlayerJSON, gameInputs
- *   action   each game input you send, in order, with the time
+ *   action   each game input the server accepted, in order, with the time
  * The log is also kept in localStorage under "everdellLog:<player id>" (one key per seat, so two tabs
  * never overwrite each other) in case the tab is closed. Repeated polls of an unchanged state are skipped.
  */
@@ -77,15 +77,18 @@
   const originalFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     const url = typeof input === "string" ? input : input.url;
+    let sent = null;
     if (url.includes("/api/game-action") && init && init.body) {
       try {
         const body = JSON.parse(init.body);
-        add("action", { gameId: body.gameId, gameInput: body.gameInput });
+        sent = { gameId: body.gameId, gameInput: body.gameInput };
       } catch (e) {
         console.warn("Everdell recorder: could not read an action body", e);
       }
     }
     const response = await originalFetch(input, init);
+    // Only actions the server accepted are logged; refused ones change nothing.
+    if (sent && response.status === 200) add("action", sent);
     if (url.includes("/api/game-updates") && response.status === 200) {
       response.clone().json().then(
         (json) => {
