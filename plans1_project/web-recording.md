@@ -1,0 +1,25 @@
+# Recording a game from the web Everdell
+
+The recorder is `tools/web_recorder.js`. It reads the same JSON the game page already receives and
+the game inputs the page sends. It removes every `playerSecret` before logging, and it changes nothing
+in the game.
+
+## Steps
+1. Start a base-game 2-player game in the forked web game. Do not enable expansions.
+2. Open the game page as one player and wait for it to load. If you play both seats, open the other
+   seat in a second tab or browser window.
+3. Open the browser console (F12), paste the whole of `tools/web_recorder.js`, press Enter. It prints
+   "Everdell recorder installed". Do this before taking any action, and again in the other tab.
+4. Play the game to the end. Avoid Undo where you can; an undone move is dropped by the importer but
+   makes the log harder to read.
+5. When the game is over, run `__everdellDownload()` in each tab. Keep both files.
+6. Note who played each seat and how strong they are (for example "experienced"), and put the files
+   in `data/games/web/`.
+
+## Why both seats
+The page shows a player only their own hand until the game ends. With both tabs recorded, the importer
+can see every hand at every step, which lets it reproduce the cards drawn.
+
+## Status
+The recorder is tested against a mock page only. The importer (`src/game/webimport.py`) is written
+against the first real log, so it waits for one recorded game.

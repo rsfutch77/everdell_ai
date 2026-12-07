@@ -228,6 +228,7 @@
 - The web game is an unverified rules source. When it disagrees with the engine, the printed rulebook decides, and the difference is logged (7.6). It has an `UNDO` and a `GAME_END` input, and expansions; the importer drops undone steps and rejects expansion cards.
 - A human game starts from the web game's own deal, not an engine seed, so records carry the starting deck order, meadow and hands and `setup_from_record` builds the first state from them.
 - Bots are scripted, not learned: a greedy points bot, an engine builder (production focus), an events and prosperity bot, and a traveler/discard bot. They are the stand-in source the guide allows, and each is labelled in the record.
+- `tools/web_recorder.js` is done and tested on a mock page; the importer waits for one real recorded game (steps in `plans1_project/web-recording.md`).
 - Records go to `data/games/` as JSON lines. Held-out games are listed in `data/games/heldout.json` and training code must refuse to read them.
 
 ### Outputs

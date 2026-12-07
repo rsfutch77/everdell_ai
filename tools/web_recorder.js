@@ -1,0 +1,88 @@
+/*
+ * Records a game played in the forked web Everdell so it can be imported (src/game/webimport.py).
+ *
+ * Use: open the game page, wait for it to load, paste this whole file into the browser console
+ * BEFORE taking any action, then play. Run it in each tab if you play both seats.
+ * When the game is over, run  __everdellDownload()  in the console to save the log file.
+ *
+ * It logs, with every player secret removed:
+ *   initial  the game and viewing-player state the page was loaded with
+ *   update   each /api/game-updates response (public game state, your private hand, legal inputs)
+ *   action   each game input you send, in order, with the time
+ * The log is also kept in localStorage under "everdellLog" in case the tab is closed.
+ */
+(function () {
+  if (window.__everdellRecorder) {
+    console.log("Everdell recorder already installed");
+    return;
+  }
+  const SECRET_KEYS = new Set(["playerSecret", "playerSecretUNSAFE"]);
+  const log = [];
+
+  function clean(value) {
+    if (Array.isArray(value)) return value.map(clean);
+    if (value && typeof value === "object") {
+      const out = {};
+      for (const key of Object.keys(value)) {
+        if (!SECRET_KEYS.has(key)) out[key] = clean(value[key]);
+      }
+      return out;
+    }
+    return value;
+  }
+
+  function add(kind, body) {
+    log.push({ kind, t: Date.now(), ...clean(body) });
+    try {
+      localStorage.setItem("everdellLog", JSON.stringify(log));
+    } catch (e) {
+      /* storage full: the in-memory log is still complete */
+    }
+  }
+
+  function pageProps() {
+    const node = document.getElementById("__NEXT_DATA__");
+    if (!node) return null;
+    try {
+      return JSON.parse(node.textContent).props.pageProps;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  const props = pageProps();
+  if (props) add("initial", { pageProps: props });
+  else console.warn("Everdell recorder: no initial page state found; the first state will be missing");
+
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const url = typeof input === "string" ? input : input.url;
+    if (url.includes("/api/game-action") && init && init.body) {
+      try {
+        const body = JSON.parse(init.body);
+        add("action", { gameId: body.gameId, gameInput: body.gameInput });
+      } catch (e) {
+        console.warn("Everdell recorder: could not read an action body", e);
+      }
+    }
+    const response = await originalFetch(input, init);
+    if (url.includes("/api/game-updates") && response.status === 200) {
+      response.clone().json().then(
+        (json) => add("update", { response: json }),
+        () => {}
+      );
+    }
+    return response;
+  };
+
+  window.__everdellRecorder = { log };
+  window.__everdellDownload = function () {
+    const blob = new Blob([JSON.stringify(log)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "everdell-game-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    link.click();
+    console.log("Saved " + log.length + " entries");
+  };
+  console.log("Everdell recorder installed: play, then run __everdellDownload()");
+})();
