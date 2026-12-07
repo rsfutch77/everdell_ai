@@ -234,6 +234,7 @@
 - `src/game/record.py`: record dataclasses, action codec, JSON-lines load and save (a record carries a seed or an initial state, and per-step expected state as a digest or partial snapshot)
 - `src/game/replay.py`: replay and divergence report
 - `src/game/webimport.py`: web game to engine mapping
+- `src/game/preview.py`: `sample_state`, `preview`, `preview_many` (hidden cards dealt from the unseen pool)
 - `src/ai/bots.py` and `src/ai/play.py`: scripted bots and the game runner; `tools/bot_matchup.py`: round-robin against each other and random
 - `tools/generate_bot_games.py`: bulk generation to `data/games/`
 - `tools/web_recorder.js`: browser snippet that logs inputs and private state
@@ -244,7 +245,7 @@
 - [x] 7.2 Replay tool with divergence report
 - [x] 7.4 Scripted bots
 - [x] 7.5 Bot game generation and held-out split
-- [ ] 7.7 Sampled move previews
+- [x] 7.7 Sampled move previews
 - [ ] 7.3 Web importer and recorder snippet
 - [ ] 7.6 Divergence log from the first recorded human games
 
