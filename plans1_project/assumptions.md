@@ -53,6 +53,13 @@ Every item here is something the engine relies on that has not been confirmed ag
 - [x] A44 (web game 2, matches the printed Journey text) A worker on a Journey location stays there for the rest of the game, and its points are scored at the end, not when the cards are discarded.
 - [x] A45 (web game 2) The player chooses the order in which interactive Production cards activate at Prepare for Season; cards that need no decision activate first.
 - [x] A46 (web game 3) In autumn a player may pass while moves remain; before autumn a pass is only for a player with nothing else to do. The scripted bots still pass only as a last resort.
+- [ ] A47 (desktop game 1, not checked against the printed rulebook) The summer Meadow take refills the Meadow once, after the taking is over. The second card is chosen from the 7 cards left, not from a refilled Meadow.
+- [ ] A48 (desktop game 1, not checked against the printed rulebook) Ranger: the moved worker may come off an event, and the event stays claimed. The worker may also go to an event the player can claim. The worker stands in its old place until the new place is chosen.
+- [ ] A49 (desktop game 1, not checked against the printed rulebook) Evertree: any Critter may be played free by occupying an unoccupied Evertree, once. A Critter with its own pair in the city may use either.
+- [x] A50 (desktop game 1) The desktop game does not check its own AI's Peddler trade. Its log shows the AI giving 1 berry and taking 2 pebbles, and later giving 4 resources and taking 2 twigs. The engine keeps the card text: give up to 2, take the same number. Judged a fault of the desktop game, not a rule. The importer cuts the record at each such trade.
+- [x] A51 (desktop game 1) The desktop game's 48 cards and 128 copies have the same cost, base points, type, uniqueness, category and copy count as `data/cards.csv`. It names Wife and Husband "Gatherer" and "Harvester", spells "Theater", and names the basic events Grand Tour (3 Destination), City Monument (3 Governance), Cartographer's Expedition (3 Traveler) and Harvest Festival (4 Production).
+- [ ] A52 The desktop save has a board place named `Market` that no worker used in game 1. What it is has not been found; a worker standing there stops the import.
+- [ ] A53 The desktop AI "Gale" has `aiLevel` 2 in the save. Whether 2 is the strongest level has not been confirmed.
 
 ## Known rule differences from the old engine (replaced by this rewrite)
 - Forest locations were placeholders granting a single resource.

@@ -58,6 +58,7 @@ class TestSeasons:
         after = prepare(state, data)
         assert after.player(0).season is Season.SUMMER and after.player(0).workers_total == 4
         after = choose(after, data, "KING")
+        assert len(after.meadow) == 7 and "RUINS" not in options_now(after, data)  # refilled after both cards
         after = choose(after, data, "MINE")
         assert sorted(after.player(0).hand) == ["KING", "MINE"] and len(after.meadow) == 8
         assert after.current_player == 1

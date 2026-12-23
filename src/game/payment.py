@@ -57,11 +57,16 @@ def _free_cell(player: PlayerState) -> bool:
     return dungeon is not None and len(dungeon.prisoners) < dungeon_cells(player)
 
 
+ANY_CRITTER_HOST = "EVERTREE"
+
+
 def _paired_enablers(player: PlayerState, card: CardDef) -> list[str]:
-    """The Construction in the city that makes `card` free, when it is a Critter and the Construction is unoccupied."""
-    if card.kind is not CardKind.CRITTER or not card.pair:
+    """The unoccupied Constructions in the city that make the Critter `card` free: its own pair, and the
+    Evertree, which any Critter may occupy."""
+    if card.kind is not CardKind.CRITTER:
         return []
-    return [card.pair] if any(c.card_id == card.pair and not c.occupied for c in player.city) else []
+    free = {c.card_id for c in player.city if not c.occupied}
+    return [host for host in (card.pair, ANY_CRITTER_HOST) if host and host in free]
 
 
 class _Collector:

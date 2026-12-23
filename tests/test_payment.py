@@ -224,3 +224,23 @@ class TestSettle:
     def test_cannot_pay_more_than_held(self):
         with pytest.raises(ValueError):
             settle_payment(make_player(), Payment(PaymentKind.BASE, Resources(twig=1)))
+
+
+class TestEvertree:
+    def test_any_critter_may_occupy_an_unoccupied_evertree(self, data):
+        p = make_player(city=city_of("EVERTREE"))
+        opts = [o for o in payment_options(p, data.card_by_id["SHOPKEEPER"], data) if o.kind is PaymentKind.PAIRED]
+        assert opts == [Payment(PaymentKind.PAIRED, Resources(), use_card="EVERTREE")]
+        after, _ = settle_payment(p, opts[0])
+        assert after.city[0].occupied
+
+    def test_an_occupied_evertree_and_a_construction_get_nothing(self, data):
+        occupied = make_player(city=city_of("EVERTREE", occupied=True))
+        assert PaymentKind.PAIRED not in kinds(payment_options(occupied, data.card_by_id["SHOPKEEPER"], data))
+        free = make_player(city=city_of("EVERTREE"), resources=rich())
+        assert PaymentKind.PAIRED not in kinds(payment_options(free, data.card_by_id["FARM"], data))
+
+    def test_a_critter_with_its_own_pair_may_use_either(self, data):
+        p = make_player(city=city_of("EVERTREE", "CASTLE"))
+        used = [o.use_card for o in payment_options(p, data.card_by_id["KING"], data) if o.kind is PaymentKind.PAIRED]
+        assert used == ["CASTLE", "EVERTREE"]

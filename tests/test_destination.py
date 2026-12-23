@@ -214,3 +214,24 @@ class TestClockTower:
         state = make_state(data, p0=dict(city=(CityCard("CLOCK_TOWER", tokens=0),),
                                          deployed=("BASIC_THREE_TWIGS", "BASIC_ONE_BERRY")))
         assert apply_action(state, PrepareForSeason(), data).pending == ()
+
+
+class TestRangerAndEvents:
+    def test_a_worker_may_leave_an_event_and_the_event_stays_claimed(self, data):
+        state = make_state(data, p0=dict(hand=("RANGER",), resources=Resources(berry=2),
+                                         deployed=("BASIC_THREE_TRAVELER",), events=("BASIC_THREE_TRAVELER",)),
+                           claimed_events=(("BASIC_THREE_TRAVELER", 0),))
+        after = play_base(state, data, "RANGER")
+        assert after.player(0).deployed == ("BASIC_THREE_TRAVELER",)  # the worker stands until its place is chosen
+        after = choose(after, data, "BASIC_TWO_RESIN")
+        assert after.player(0).deployed == ("BASIC_TWO_RESIN",) and after.player(0).resources.resin == 2
+        assert after.player(0).events == ("BASIC_THREE_TRAVELER",)
+
+    def test_a_moved_worker_may_claim_an_event(self, data):
+        city = city_of("WANDERER", "WANDERER")
+        state = make_state(data, p0=dict(hand=("RANGER",), resources=Resources(berry=2), city=city,
+                                         deployed=("BASIC_THREE_TWIGS",)))
+        after = play_base(state, data, "RANGER")  # the Ranger is the third Traveler
+        assert "BASIC_THREE_TRAVELER" in options_now(after, data)
+        after = choose(after, data, "BASIC_THREE_TRAVELER")
+        assert after.player(0).deployed == ("BASIC_THREE_TRAVELER",) and after.player(0).events == ("BASIC_THREE_TRAVELER",)

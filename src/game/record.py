@@ -72,7 +72,7 @@ class PlayerLabel:
 @dataclass(frozen=True)
 class GameRecord:
     record_id: str
-    source: str  # "bot" or "web"
+    source: str  # "bot", "web" or "desktop"
     players: tuple[PlayerLabel, ...]
     seed: int | None  # the engine deal; None when `initial_state` is given
     steps: tuple[Step, ...]

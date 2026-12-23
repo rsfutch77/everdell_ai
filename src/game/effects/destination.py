@@ -8,6 +8,8 @@ from src.game.effects.common import (
     RESOURCE_NAMES, discard_city_card, edit, give_card, give_resource, gain, gain_points, spend,
 )
 from src.game.effects.core import on_play, replace_city_card
+from src.game.effects.events import claim_event
+from src.game.events import can_claim, events_in_play
 from src.game.effects.locations import visit
 from src.game.effects.playing import HAND, HELD, MEADOW, do_play, play_options, without_card
 from src.game.state import HAND_LIMIT, GameState, Pending, Resources
@@ -233,28 +235,36 @@ def _without_worker(state: GameState, player_id: int, place: str) -> GameState:
     return edit(state, player_id, deployed=tuple(deployed))
 
 
+def _ranger_places(state: GameState, player_id: int, data: GameDataLoader) -> list[str]:
+    """Where a moved worker may go: every open place, and every event the player can claim."""
+    events = [e.event_id for e in events_in_play(state, data) if can_claim(state, player_id, e, data)]
+    return available_places(state, player_id, data) + events
+
+
 def _ranger_pick_options(state, step, data):
-    """Deployed workers, other than those on events, that have somewhere new to go."""
+    """Deployed workers that have somewhere new to go. A worker may leave an event; the event stays claimed."""
     found = []
     for place in dict.fromkeys(state.player(step.player).deployed):
-        if place in data.event_by_id:
-            continue
         after = _without_worker(state, step.player, place)
-        if any(p != place for p in available_places(after, step.player, data)):
+        if any(p != place for p in _ranger_places(after, step.player, data)):
             found.append(place)
     return found
 
 
 @handler("RANGER_PICK", options=_ranger_pick_options)
 def _resolve_ranger_pick(state, step, option, data):
-    state = _without_worker(state, step.player, option)
     return push(state, Pending("RANGER_PLACE", step.player, (option,)))
 
 
 def _ranger_place_options(state, step, data):
-    return [p for p in available_places(state, step.player, data) if p != step.args[0]]
+    """args: (the place the worker leaves,). The worker stands there until its new place is chosen."""
+    lifted = _without_worker(state, step.player, step.args[0])
+    return [p for p in _ranger_places(lifted, step.player, data) if p != step.args[0]]
 
 
 @handler("RANGER_PLACE", options=_ranger_place_options)
 def _resolve_ranger_place(state, step, option, data):
+    state = _without_worker(state, step.player, step.args[0])
+    if option in data.event_by_id:
+        return claim_event(state, step.player, option, data)
     return visit_place(state, step.player, option, data)

@@ -76,10 +76,10 @@ def _meadow_options(state, step, data):
 
 @handler("MEADOW_TAKE", options=_meadow_options)
 def _resolve_meadow_take(state, step, option, data):
-    """args: (cards still to take,). The meadow is refilled after each card."""
+    """args: (cards still to take,). The meadow is refilled once the taking is over."""
     if option == DONE:
-        return state
-    state = replenish_meadow(remove_from_meadow(state, (option,)))
+        return replenish_meadow(state)
+    state = remove_from_meadow(state, (option,))
     state = add_to_hand_or_discard(state, step.player, option)
     remaining = step.args[0] - 1
-    return push(state, Pending("MEADOW_TAKE", step.player, (remaining,))) if remaining else state
+    return push(state, Pending("MEADOW_TAKE", step.player, (remaining,))) if remaining else replenish_meadow(state)
