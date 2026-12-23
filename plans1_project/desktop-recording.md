@@ -15,7 +15,7 @@ Folder: `%USERPROFILE%\AppData\LocalLow\Dire Wolf Digital\Everdell`.
 ## Steps
 1. Start the recorder before the game: `python -m tools.desktop_recorder`. It copies each new version
    of the save and the log to `output/desktop/<gameID>-<createdAt>/` and logs to `output/desktop/recorder.log`.
-2. Start a base-game 2-player game against one AI. The first save is taken at the human's first
+2. Start a base-game 2-player game against one AI at the hardest setting (`aiLevel` 2 in the save, A53). The first save is taken at the human's first
    prompt, which is where the record starts.
 3. Play to the end. Leave the recorder running until the final scores show.
 4. Note the final scores. The last save is taken before the closing passes, so the scores on screen
@@ -47,7 +47,6 @@ Any other mismatch stops the import with the save number, the decisions and the 
   trades the card does not allow (A50), so the game is three records: 45, 46 and 35 steps.
 
 ## Open points
-- Which AI level is the strongest (A53).
 - The `Market` place on the board (A52).
 - Only 2-player games against one AI have been recorded. With three AIs the save format is the same;
   the importer has not been run on one.

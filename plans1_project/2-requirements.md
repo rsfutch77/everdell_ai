@@ -60,7 +60,7 @@
   [ ] 7.8 Record more web games (aim for 10) and keep importing them; each new divergence goes to 7.6
   [x] 7.9 Recorder and importer for the desktop Everdell: its saves and log become records that replay through the engine
   [ ] 7.10 Record more desktop games against its AI and import each; every new divergence goes to 7.6
-  [ ] 7.11 Confirm which desktop AI level is the strongest (A53) and record against that level
+  [x] 7.11 The strongest desktop AI level is 2 (A53, owner confirmed); desktop games are recorded against it
   [ ] 7.12 Regenerate the bot games and the bot baselines after the rule changes A47 to A49
   [ ] 7.13 Check A47 to A49 against the printed rulebook
   [x] 7.7 Move preview samples draws from unseen cards instead of reading the real deck (Crucible step 2)

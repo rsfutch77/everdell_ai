@@ -59,7 +59,7 @@ Every item here is something the engine relies on that has not been confirmed ag
 - [x] A50 (desktop game 1) The desktop game does not check its own AI's Peddler trade. Its log shows the AI giving 1 berry and taking 2 pebbles, and later giving 4 resources and taking 2 twigs. The engine keeps the card text: give up to 2, take the same number. Judged a fault of the desktop game, not a rule. The importer cuts the record at each such trade.
 - [x] A51 (desktop game 1) The desktop game's 48 cards and 128 copies have the same cost, base points, type, uniqueness, category and copy count as `data/cards.csv`. It names Wife and Husband "Gatherer" and "Harvester", spells "Theater", and names the basic events Grand Tour (3 Destination), City Monument (3 Governance), Cartographer's Expedition (3 Traveler) and Harvest Festival (4 Production).
 - [ ] A52 The desktop save has a board place named `Market` that no worker used in game 1. What it is has not been found; a worker standing there stops the import.
-- [ ] A53 The desktop AI "Gale" has `aiLevel` 2 in the save. Whether 2 is the strongest level has not been confirmed.
+- [x] A53 (owner confirmed) The desktop AI "Gale" has `aiLevel` 2 in the save, and level 2 is the strongest opponent the desktop game offers.
 
 ## Known rule differences from the old engine (replaced by this rewrite)
 - Forest locations were placeholders granting a single resource.
