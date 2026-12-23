@@ -24,6 +24,7 @@ from src.game.engine import apply_action, legal_actions
 from src.game.errors import IllegalActionError
 from src.game.record import GameRecord, PlayerLabel, Step
 from src.game.replay import acting_player, differences
+from src.game.scoring import final_score, winners
 from src.game.state import GameState, PlayerState
 from src.game.types import LocationKind
 from src.game.webmap import (
@@ -239,7 +240,12 @@ def import_game(data: GameDataLoader, seat_paths: list[Path | str], record_id: s
     if any(n < 0 for n in tail.values()):
         raise WebImportError("a card was drawn more often than it exists")
     start = replace(start, deck=tuple(prefix) + tuple(tail.elements()))
-    return GameRecord(record_id, "web", labels, None, tuple(steps), start.to_json(), {}, note, complete=False)
+    result = {}
+    if state.game_over:  # every seat ended its game: the engine's totals become the record's result
+        result = {"scores": [final_score(state, p, data) for p in range(state.num_players)],
+                  "winners": winners(state, data)}
+    return GameRecord(record_id, "web", labels, None, tuple(steps), start.to_json(), result, note,
+                      complete=state.game_over)
 
 
 @dataclass

@@ -139,11 +139,15 @@ class TestThirdGame:
         return import_game(data, [WEB / "game3-seatA.json", WEB / "game3-seatB.json"], "web-game3", LABELS)
 
     def test_imports_and_replays_without_divergence(self, third, data):
-        assert len(third.steps) == 103
+        assert len(third.steps) == 104
         assert replay(third, data).ok
+
+    def test_final_scores_match_the_web_game(self, third):
+        # The web game's score panel showed 57 for Seat A and 25 for Seat B, 7 of it from two Journeys.
+        assert third.complete and third.result == {"scores": [57, 25], "winners": [0]}
 
     def test_the_bot_seat_passes_while_the_human_plays_on(self, third, data):
         from src.game.actions import Pass
         passes = [i for i, s in enumerate(third.steps) if isinstance(s.action, Pass)]
-        assert len(passes) == 1 and third.steps[passes[0]].actor == 1
+        assert [third.steps[i].actor for i in passes] == [1, 0]
         assert any(s.actor == 0 for s in third.steps[passes[0] + 1:])
