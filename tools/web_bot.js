@@ -77,6 +77,19 @@
       const count = low || t === "DISCARD_CARDS" ? min : max;
       const picked = options.slice(0, Math.min(count, options.length));
       if (t === "DISCARD_CARDS") o.cardsToDiscard = picked; else o.selectedCards = picked;
+    } else if (t === "SELECT_PLAYED_CARDS") {
+      // Options are cards in cities: keep the best ones, or give up the worst when the label takes them away.
+      const lose = low || /remove|destroy|ruin/.test(labelText(input));
+      const options = (input.cardOptions || []).slice();
+      options.sort((a, b) => (lose ? value(a.cardName) - value(b.cardName) : value(b.cardName) - value(a.cardName)));
+      const count = lose ? Math.max(input.minToSelect, 1) : input.maxToSelect;
+      o.selectedCards = options.slice(0, Math.min(count, options.length));
+    } else if (t === "SELECT_CARDS_WITH_SOURCE") {
+      o.selectedCards = (input.cardOptions || []).slice(0, input.maxToSelect);
+    } else if (t === "SELECT_LOCATION") {
+      o.selectedLocation = input.locationOptions[0];
+    } else if (t === "SELECT_OPTION_GENERIC") {
+      o.selectedOption = input.options[0];
     } else if (t === "SELECT_PLAYER") {
       o.selectedPlayer = input.playerOptions[0];
     } else if (t === "SELECT_WORKER_PLACEMENT") {
