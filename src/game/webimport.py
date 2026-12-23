@@ -31,7 +31,7 @@ from src.game.webmap import (
 )
 
 MAX_ORDERINGS = 5040
-MAX_CHOICES = 6
+MAX_CHOICES = 12
 MAX_SPAN = 3
 PADDING_CARD = "FARM"  # fills the deck below the cards that matter; drawing it shows up as a mismatch
 PENDING_INPUTS = ("SELECT_", "DISCARD_CARDS")
@@ -143,6 +143,9 @@ class _Game:
     def __init__(self, data: GameDataLoader, seat_paths, labels):
         self.data = data
         self.names = Names(data)
+        # Names from answered prompts that changed nothing visible, so no engine choice is matched yet
+        # (declining a Monk or a Peddler). They stay allowed until a later answer accounts for them.
+        self.carried: set[str] = set()
         self.seats = [read_seat_log(p) for p in seat_paths]
         self.games: dict[int, dict] = {}
         for seat in self.seats:
@@ -305,6 +308,7 @@ def _apply_web_action(web: _Game, state: GameState, sents: list[dict], expected:
     room = expected["deck_size"]
     padding = tuple(tail[:room]) + (PADDING_CARD,) * max(0, room - len(tail))
     atoms = set().union(*(web.names.atoms([item.get("clientOptions") or {}, item.get("cardContext")]) for item in sents))
+    atoms |= web.carried
     vocabulary = set(web.names.card.values()) | set(web.names.location.values()) | {"twig", "resin", "pebble", "berry"}
     last_error = "no engine action matched"
     for order in _orderings(drawn):
@@ -325,8 +329,10 @@ def _apply_web_action(web: _Game, state: GameState, sents: list[dict], expected:
             last_error = f"engine state differs after {actions or kind}: {_why(start[0], expected)}"
             continue
         result, choices = found
+        web.carried = set(atoms) if not actions and not choices and trial.pending else set()
         steps = _as_steps(state, trial, actions + choices, data)
-        steps[-1] = replace(steps[-1], expected=expected)
+        if steps:  # a web prompt the engine settles by itself adds no step
+            steps[-1] = replace(steps[-1], expected=expected)
         return result, steps, list(order)
     raise WebImportError(f"engine disagrees with the web game: {last_error}")
 

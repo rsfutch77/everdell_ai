@@ -52,6 +52,7 @@ Every item here is something the engine relies on that has not been confirmed ag
 - [x] A43 (web game 2) The summer Meadow take is "up to 2 cards": the player may stop early, and with a full hand the take is skipped.
 - [x] A44 (web game 2, matches the printed Journey text) A worker on a Journey location stays there for the rest of the game, and its points are scored at the end, not when the cards are discarded.
 - [x] A45 (web game 2) The player chooses the order in which interactive Production cards activate at Prepare for Season; cards that need no decision activate first.
+- [x] A46 (web game 3) In autumn a player may pass while moves remain; before autumn a pass is only for a player with nothing else to do. The scripted bots still pass only as a last resort.
 
 ## Known rule differences from the old engine (replaced by this rewrite)
 - Forest locations were placeholders granting a single resource.

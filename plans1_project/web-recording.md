@@ -31,8 +31,10 @@ The record is saved to `data/games/web_games.jsonl` after it replays through the
 Supported web inputs: `PLACE_WORKER`, `PLAY_CARD` (base cost, paired free play, Crane, Innkeeper,
 Judge and Dungeon payments), `CLAIM_EVENT`, `PREPARE_FOR_SEASON`, `VISIT_DESTINATION_CARD`, and the follow-up
 `SELECT_*` and `DISCARD_CARDS` inputs. Every other input stops the import and names itself, so each new
-feature is added when a recorded game uses it. Not yet seen in a real game: the Fool target and the end
-of the game. Game 2 found four rule differences, recorded as A42 to A45 in `assumptions.md`.
+feature is added when a recorded game uses it. Not yet seen in a real game: the Fool target and the final scores. Game 2 found four rule differences, recorded as A42 to A45 in `assumptions.md`.
+Game 3 is a whole game against the web bot. It added `GAME_END` (the engine's pass), the web spelling
+"Cemetary", and prompts answered with nothing (a declined Monk or Peddler), which the importer carries
+forward until a later answer shows which engine choices they were. It found one more rule difference, A46.
 
 ## Divergence log (requirement 7.6)
 - `game1`, 8 steps (worker placements, two Farms played from the Meadow and from hand, two Wives played

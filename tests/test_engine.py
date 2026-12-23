@@ -32,8 +32,12 @@ class TestLegalActions:
         assert Pass() not in legal_actions(make_state(data), data)
         assert legal_actions(make_state(data, p0=OUT_OF_MOVES), data) == [Pass()]
 
-    def test_a_player_in_autumn_with_cards_to_play_cannot_pass(self, data):
+    def test_a_player_in_autumn_with_cards_to_play_may_pass(self, data):
         state = make_state(data, p0=dict(OUT_OF_MOVES, hand=("FARM",), resources=rich()))
+        assert Pass() in legal_actions(state, data) and len(legal_actions(state, data)) > 1
+
+    def test_a_player_before_autumn_with_moves_cannot_pass(self, data):
+        state = make_state(data, p0=dict(hand=("FARM",), resources=rich()))
         assert Pass() not in legal_actions(state, data)
 
     def test_affordable_card_in_hand_can_be_played(self, data):

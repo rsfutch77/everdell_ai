@@ -54,7 +54,9 @@ def legal_actions(state: GameState, data: GameDataLoader) -> list[Action]:
                    if can_claim(state, player.player_id, e, data))
     if next_season(player.season) is not None:
         actions.append(PrepareForSeason())
-    return actions or [Pass()]  # a player may only pass once nothing else is possible
+    elif actions:
+        actions.append(Pass())  # in the last season a player may stop while moves remain
+    return actions or [Pass()]  # before that, passing is only for a player with nothing else to do
 
 
 def apply_action(state: GameState, action: Action, data: GameDataLoader) -> GameState:

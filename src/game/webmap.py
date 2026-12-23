@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from dataclasses import dataclass
 
-from src.game.actions import Action, CardSource, ClaimEvent, PaymentKind, PlaceWorker, PlayCard, PrepareForSeason
+from src.game.actions import Action, CardSource, ClaimEvent, Pass, PaymentKind, PlaceWorker, PlayCard, PrepareForSeason
 from src.game.data_loader import GameDataLoader
 from src.game.locations import card_place
 from src.game.state import Resources
@@ -13,7 +13,8 @@ SEASONS = {"Winter": Season.WINTER, "Spring": Season.SPRING, "Summer": Season.SU
 NUMBER_WORDS = {"3": "three", "4": "four"}
 PAYMENT_CARD_KINDS = {"Crane": PaymentKind.CRANE, "Innkeeper": PaymentKind.INNKEEPER, "Judge": PaymentKind.JUDGE}
 RESOURCE_WORDS = {r.value.upper(): r.value for r in Resource}
-SIMPLE_INPUTS = ("PLACE_WORKER", "PLAY_CARD", "CLAIM_EVENT", "PREPARE_FOR_SEASON", "VISIT_DESTINATION_CARD")
+WEB_SPELLINGS = {"Cemetary": "Cemetery"}  # the web game's spelling: the printed card name
+SIMPLE_INPUTS = ("PLACE_WORKER", "PLAY_CARD", "CLAIM_EVENT", "PREPARE_FOR_SEASON", "VISIT_DESTINATION_CARD", "GAME_END")
 
 
 class WebImportError(Exception):
@@ -25,6 +26,7 @@ class Names:
 
     def __init__(self, data: GameDataLoader):
         self.card = {c.name: c.card_id for c in data.cards}
+        self.card.update({web: self.card[name] for web, name in WEB_SPELLINGS.items()})
         self.location = {}
         for loc in data.locations:
             kinds = (LocationKind.BASIC, LocationKind.FOREST)
@@ -61,6 +63,8 @@ class Names:
             for item in value:
                 found |= self.atoms(item)
         elif isinstance(value, str):
+            if value in RESOURCE_WORDS:  # a resource picked from a list of options (Husband)
+                found.add(RESOURCE_WORDS[value])
             for table in (self.card, self.location):
                 if value in table:
                     found.add(table[value])
@@ -77,6 +81,8 @@ def head_action(web_input: dict, legal: list[Action], names: Names, player_ids: 
     kind, options = web_input["inputType"], web_input.get("clientOptions") or {}
     if kind == "PREPARE_FOR_SEASON":
         wanted: list[Action] = [PrepareForSeason()]
+    elif kind == "GAME_END":
+        wanted = [Pass()]
     elif kind == "PLACE_WORKER":
         wanted = [PlaceWorker(names.location_id(options["location"]))]
     elif kind == "VISIT_DESTINATION_CARD":

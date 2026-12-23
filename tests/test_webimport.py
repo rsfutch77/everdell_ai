@@ -91,9 +91,9 @@ class TestRefusals:
         def change(log):
             for e in log:
                 if e["kind"] == "action":
-                    e["gameInput"]["inputType"] = "GAME_END"
+                    e["gameInput"]["inputType"] = "PLAY_ADORNMENT"
                     return
-        with pytest.raises(WebImportError, match="unsupported web input GAME_END"):
+        with pytest.raises(WebImportError, match="unsupported web input PLAY_ADORNMENT"):
             import_game(data, [edited(tmp_path, SEAT_A, change), SEAT_B], "x", LABELS)
 
     def test_unknown_names_are_reported(self, data, tmp_path):
@@ -128,3 +128,22 @@ class TestSecondGame:
         final = replay(second, data).final_state
         assert "JOURNEY_TWO" in final.player(1).deployed
         assert journey_points(final.player(1), data) == 2 and final.player(1).point_tokens == 0
+
+
+class TestThirdGame:
+    """A whole game against the web bot: production prompts answered in any order, declined
+    prompts that change nothing, and both players ending the game."""
+
+    @pytest.fixture(scope="class")
+    def third(self, data) -> GameRecord:
+        return import_game(data, [WEB / "game3-seatA.json", WEB / "game3-seatB.json"], "web-game3", LABELS)
+
+    def test_imports_and_replays_without_divergence(self, third, data):
+        assert len(third.steps) == 103
+        assert replay(third, data).ok
+
+    def test_the_bot_seat_passes_while_the_human_plays_on(self, third, data):
+        from src.game.actions import Pass
+        passes = [i for i, s in enumerate(third.steps) if isinstance(s.action, Pass)]
+        assert len(passes) == 1 and third.steps[passes[0]].actor == 1
+        assert any(s.actor == 0 for s in third.steps[passes[0] + 1:])
