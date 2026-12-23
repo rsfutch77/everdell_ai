@@ -4,6 +4,7 @@
  * then this file (the dev server does both, see plans1_project/web-recording.md). With the recorder
  * installed the bot's moves are logged like a human's.
  *
+ * Add &bot=1 to the seat link to start with the page, or use the console:
  *   __everdellBot.start()   begin playing this seat whenever it is this seat's turn
  *   __everdellBot.stop()    stop (the bot also stops by itself when it meets an input it cannot answer)
  *
@@ -26,9 +27,11 @@
   };
   const JOURNEY = { JOURNEY_TWO: 2, JOURNEY_THREE: 3, JOURNEY_FOUR: 4, JOURNEY_FIVE: 5 };
   const props = JSON.parse(document.getElementById("__NEXT_DATA__").textContent).props.pageProps;
+  if (!props.gameJSON || !props.viewingPlayerJSON) return; // not a seat's game page
   const gameId = props.gameJSON.gameId;
   const me = props.viewingPlayerJSON && props.viewingPlayerJSON.playerId;
-  const secret = props.viewingPlayerJSON && props.viewingPlayerJSON.playerSecretUNSAFE;
+  const secret = new URLSearchParams(location.search).get("playerSecret") ||
+    props.viewingPlayerJSON.playerSecretUNSAFE || props.playerSecret;
   let running = false;
   let busy = false;
   let lastId = 0;
@@ -147,6 +150,7 @@
     if (types.has("PREPARE_FOR_SEASON")) {
       list.push({ score: free === 0 ? 40 : -10, input: { inputType: "PREPARE_FOR_SEASON" } });
     }
+    if (types.has("GAME_END")) list.push({ score: -20, input: { inputType: "GAME_END" } }); // nothing else left
     return list.sort((a, b) => b.score - a.score);
   }
 
@@ -167,7 +171,7 @@
       player.placedWorkers = mine.placedWorkers; player.playedCards = mine.playedCards;
       player.currentSeason = mine.currentSeason;
       if (stateTried.id !== gs.gameStateId) stateTried = { id: gs.gameStateId, keys: new Set() };
-      const multi = inputs.find((i) => !["PLACE_WORKER", "PLAY_CARD", "CLAIM_EVENT", "PREPARE_FOR_SEASON", "VISIT_DESTINATION_CARD"].includes(i.inputType));
+      const multi = inputs.find((i) => !["PLACE_WORKER", "PLAY_CARD", "CLAIM_EVENT", "PREPARE_FOR_SEASON", "VISIT_DESTINATION_CARD", "GAME_END"].includes(i.inputType));
       if (multi) {
         const answer = followUp(multi, player);
         if (!answer) { console.warn("Everdell bot: cannot answer", multi.inputType, "- stopping"); running = false; return; }
@@ -197,5 +201,14 @@
     start() { running = true; console.log("Everdell bot started for", me); },
     stop() { running = false; console.log("Everdell bot stopped"); },
   };
-  console.log("Everdell bot loaded: run __everdellBot.start() in the Seat B tab");
+  const button = document.createElement("button");
+  button.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 14px;font-size:15px";
+  const paint = () => { button.textContent = running ? "Bot is playing this seat (stop)" : "Let the bot play this seat"; };
+  button.onclick = () => { running = !running; paint(); };
+  setInterval(paint, 1000);
+  paint();
+  document.body.appendChild(button);
+  // A seat link ending in &bot=1 starts the bot with the page.
+  if (new URLSearchParams(location.search).get("bot") === "1") window.__everdellBot.start();
+  else console.log("Everdell bot loaded: run __everdellBot.start() in the bot's seat tab");
 })();

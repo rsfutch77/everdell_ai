@@ -43,7 +43,8 @@ of the game. Game 2 found four rule differences, recorded as A42 to A45 in `assu
 
 `tools/web_bot.js` (with `tools/web_bot_data.js`, built by `python -m tools.build_web_bot_data`) plays one seat
 from inside that seat's browser tab, so the player secret stays in the browser. Copy the three files to
-`public/` in the web game; `_document.tsx` loads them after the recorder. Open Seat B's link, run
-`__everdellBot.start()` in the console, then play Seat A in its own tab. The bot proposes moves best first
+`public/` in the web game; `_document.tsx` loads them after the recorder. Open Seat B's link and press
+"Let the bot play this seat" (bottom right), then play Seat A in its own tab. Adding `&bot=1` to a seat link
+starts the bot with the page. The bot also ends the game for its seat when nothing else is left. The bot proposes moves best first
 and the server refuses illegal ones, so a refused move changes nothing and is not logged. It stops by itself
 at an input it cannot answer. It does not yet visit destination cards. Save both logs as usual.
