@@ -60,11 +60,14 @@ def draw_from_deck(state: GameState, count: int) -> tuple[GameState, tuple[str, 
 
 
 def draw_to_hand(state: GameState, player_id: int, count: int) -> GameState:
-    """Draw `count` cards for a player. Cards beyond the hand limit are drawn and discarded."""
-    if count <= 0:
-        return state
+    """Draw `count` cards for a player. Cards beyond the hand limit stay in the deck, as in the
+    desktop game; with `state.discard_overdraw` they are drawn and discarded, as in the web game (A54)."""
     player = state.player(player_id)
     room = max(0, HAND_LIMIT - len(player.hand))
+    if not state.discard_overdraw:
+        count = min(count, room)
+    if count <= 0:
+        return state
     state, drawn = draw_from_deck(state, count)
     state = discard_cards(state, drawn[room:])
     return state.with_player(replace(state.player(player_id), hand=player.hand + drawn[:room]))

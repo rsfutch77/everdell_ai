@@ -24,11 +24,11 @@
 - Comments and docs state present-tense facts about the code, not a record of how it got there. No em-dashes in new text.
 - Long runs go in the background and write to `output/`, never to the terminal.
 - Tests write only to temporary directories, never to `output/` or `models/`.
-- Anything unverified against the rulebook goes in `plans1_project/assumptions.md`.
+- Anything unverified against the desktop game or the rulebook goes in `plans1_project/assumptions.md`.
 
 ## Key Design Decisions
 - Base game only, no expansions. 2 players first, then 3 and 4 as follow-ups.
-- Rules source: the printed 2nd printing rulebook. Card stats are generated from structured fields by `tools/build_card_data.py`; effects are hand-written and rulebook-checked.
+- Rules source of truth: the desktop Everdell game (Steam). Where it and the printed 2nd printing rulebook or the web game differ, the engine follows the desktop game. Card stats are generated from structured fields by `tools/build_card_data.py`; effects are hand-written, rulebook-checked, and corrected where a recorded desktop game shows otherwise.
 - The agent never sees an opponent's hand or the deck order. Move previews that draw cards sample from unseen cards.
 - Opponents' turns alternate clockwise, one action per turn. Passing is permanent.
 - Follow the Fromage project (`../../fromage_workspace/fromage`) for the agent, evaluation and training design, and `../../crucible_workspace/crucible/docs/board-game-training-guide.md` for the training steps.

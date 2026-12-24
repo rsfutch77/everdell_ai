@@ -127,7 +127,8 @@ def _initial_state(game: dict, hands: dict[str, list[str]], names: Names, data: 
     ids = [p["playerId"] for p in game["players"]]
     return GameState(
         players=tuple(players), deck=(), discard=(), meadow=tuple(names.card_id(c) for c in game["meadowCards"]),
-        forest=tuple(forest), special_events=tuple(specials), current_player=ids.index(game["activePlayerId"]))
+        forest=tuple(forest), special_events=tuple(specials), current_player=ids.index(game["activePlayerId"]),
+        discard_overdraw=True)
 
 
 def _is_complete(web_input: dict) -> bool:

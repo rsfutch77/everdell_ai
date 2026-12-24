@@ -3,6 +3,7 @@
 Every item here is something the engine relies on that has not been confirmed against the printed rulebook or physical cards. Check an item off when verified.
 
 ## Sources
+- Source of truth (owner, 2026-12-23): the desktop Everdell game. Where it differs from the rulebook text or the web game, the engine follows the desktop game, and an item is verified once a recorded desktop game shows it.
 - Rulebook: Everdell 2nd printing, base game (text read from a third-party hosted PDF copy; not committed to the repo).
 - Card stats: `data/cards.csv`, generated from the structured fields of the MIT-licensed web implementation at github.com/rsfutch77/everdell (a fork of ymichael/everdell). Total 48 cards and 128 copies, which matches the rulebook's 128 card count.
 
@@ -60,6 +61,13 @@ Every item here is something the engine relies on that has not been confirmed ag
 - [x] A51 (desktop game 1) The desktop game's 48 cards and 128 copies have the same cost, base points, type, uniqueness, category and copy count as `data/cards.csv`. It names Wife and Husband "Gatherer" and "Harvester", spells "Theater", and names the basic events Grand Tour (3 Destination), City Monument (3 Governance), Cartographer's Expedition (3 Traveler) and Harvest Festival (4 Production).
 - [ ] A52 The desktop save has a board place named `Market` that no worker used in game 1. What it is has not been found; a worker standing there stops the import.
 - [x] A53 (owner confirmed) The desktop AI "Gale" has `aiLevel` 2 in the save, and level 2 is the strongest opponent the desktop game offers.
+- [x] A54 (owner, 2026-12-23, after the desktop game) A card that would be drawn with a full hand is not drawn and stays in the deck, as in the desktop game. The web game draws it and discards it; a state built from a web game sets `discard_overdraw` so its imports keep that behaviour. The owner holds the web game is probably wrong here (requirement 7.25).
+- [ ] A55 (desktop game 2, unchecked) Each copy of a Destination card in a city holds its own worker: with two Inns in a city the desktop AI placed a worker on each.
+- [ ] A56 (desktop game 3, unchecked) When a card with a visiting opponent's worker on it leaves a city, the worker moves with it as the owner's would (the desktop game shows it on the Ruins that replaced an Inn) and comes home at that player's next Prepare for Season.
+- [x] A57 (desktop games 2 and 3) A Wife played onto a Husband is held under the Husband in the save and is in the city; Critters under the Dungeon are not. A worker on the Cemetery or Monastery is listed as deployed in the save and is counted on the card in the engine.
+- [ ] A58 (desktop games 2 and 3, bot only) The desktop game draws a city grouped by colour in the order Destination, Production, Governance, Prosperity. No Traveler was seen in the bot's city; the bot places it last. This holds for the bot's own city only: an opponent's city seen in the Miner Mole prompt is drawn in another order (University, Clock Tower, Twig Barge, Monk, Shopkeeper, Historian, Shepherd, King in one game), which is not worked out.
+- [ ] A59 (desktop bot batch of 2026-12-23) The order of the Meadow cards in the desktop save is not always the order on screen: after several cards change between two saves, two cards were seen swapped. The bot treats its slot for a Meadow card as a first guess.
+- [ ] A60 (desktop bot, 2026-12-23, unchecked) The desktop game refuses a worker on the forest place "draw 2 Meadow cards, play 1 for 1 less" while the player holds 8 cards; the engine allows it.
 
 ## Known rule differences from the old engine (replaced by this rewrite)
 - Forest locations were placeholders granting a single resource.

@@ -65,8 +65,9 @@ def can_visit_card(state: GameState, player_id: int, owner: int, card_id: str, d
     if card_id in PERMANENT_WORKER_CARDS:
         if card.workers >= worker_capacity(state.player(owner).city, card_id):
             return False
-    elif state.workers_on(card_place(owner, card_id)):
-        return False
+    elif len(state.workers_on(card_place(owner, card_id))) >= sum(
+            1 for c in state.player(owner).city if c.card_id == card_id):
+        return False  # each copy of the card in the city holds one worker (A55)
     if card_id == "POST_OFFICE":
         return len(player.hand) >= POST_OFFICE_CARDS
     if card_id == "MONASTERY":

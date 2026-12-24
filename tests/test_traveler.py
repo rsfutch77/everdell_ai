@@ -25,10 +25,10 @@ class TestWanderer:
         assert after.player(0).hand == ("KING", "FARM", "MINE")
         assert spaces_used(after.player(0).city) == 1
 
-    def test_cards_past_the_hand_limit_are_discarded(self, data):
+    def test_cards_past_the_hand_limit_are_not_drawn(self, data):
         hand = tuple(["FARM"] * 6)
         state, after = played(data, "WANDERER", hand_extra=hand, deck=("KING", "MINE", "WIFE", "BARD"))
-        assert len(after.player(0).hand) == 8 and len(after.deck) == 1 and len(after.discard) == len(state.discard) + 1
+        assert len(after.player(0).hand) == 8 and after.deck == ("WIFE", "BARD") and after.discard == state.discard
 
 
 class TestPostalPigeon:

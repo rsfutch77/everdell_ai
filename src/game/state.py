@@ -117,6 +117,7 @@ class GameState:
     seed: int = 0
     reshuffles: int = 0
     pending: tuple[Pending, ...] = ()  # index 0 resolves first
+    discard_overdraw: bool = False  # a card drawn past the hand limit is drawn and discarded (the web game)
 
     @property
     def num_players(self) -> int:
@@ -162,6 +163,7 @@ class GameState:
             current_player=raw["current_player"], turn=raw["turn"],
             seed=raw["seed"], reshuffles=raw["reshuffles"],
             pending=tuple(Pending(p["kind"], p["player"], _tuplify(p["args"])) for p in raw["pending"]),
+            discard_overdraw=raw.get("discard_overdraw", False),
         )
 
 

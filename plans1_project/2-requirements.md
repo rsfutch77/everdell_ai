@@ -63,4 +63,43 @@
   [x] 7.11 The strongest desktop AI level is 2 (A53, owner confirmed); desktop games are recorded against it
   [ ] 7.12 Regenerate the bot games and the bot baselines after the rule changes A47 to A49
   [ ] 7.13 Check A47 to A49 against the printed rulebook
+  [x] 7.14 Script that sends input to the desktop game and captures its window; main menu to a finished turn works with no human input
+  [x] 7.15 Desktop bot: a scripted bot picks each move from the save file and plays it through the driver, from the Local Play screen to the result panel, game after game, behind a takeover banner
+  [ ] 7.16 Driver finds places and cards on screen from the save (hand size, meadow slot, city slot) and does not rely on fixed positions
+  [ ] 7.17 Desktop bot makes the moves it skips today: a choice of payment, a card with a target, Haven, Journey, events, visits to city cards, and the prompts those lead to
+  [ ] 7.18 Import the bot's desktop games (games 2 onward) from their saves and logs, and add each new divergence to 7.6
+  [ ] 7.19 Check A54 to A56 and A58 against the printed rulebook and the game; regenerate bot games and baselines after A55 and A56 with 7.12
+  [ ] 7.20 Tests for the live reader and tracker (`save_prompt`, `save_hints`, `meadow_slots`, `read_live`, `track`) and for the bot's gestures, on synthetic saves
+  [ ] 7.21 Engine follows the desktop AI's moves that `track` resets from the save today (logged as "engine state set from save" in `output/desktop/bot-batch-*.log`), starting with the forest place that draws two Meadow cards and the forest place that copies a basic location
+  [ ] 7.22 Desktop bot knows which screen slot a Meadow card and an opponent's city card is in; today a refused Meadow drag is followed by a drag from every other slot, and the Miner Mole clicks every card of the opponent's city in turn, so the card taken can differ from the card chosen
+  [ ] 7.23 `track` stays under a few seconds late in a game (two saves took 2 to 4 minutes in the batch of 2026-12-23)
+  [ ] 7.24 Desktop bot waits for the game to end without long idle gaps, or stops with a clear message, when the PC locks; the Pass button's colour check does not tell a pass from a miss and is replaced or removed
+  [ ] 7.25 Before the web game is used again as a source of records, fix its full-hand draw in the fork (it draws
+       and discards; the owner holds that it should not draw, as in the desktop game, A54), then drop
+       `GameState.discard_overdraw` and re-import web games 1 to 3.
+  [ ] 7.26 Check for the trained agent: it does not spend a worker or a card effect on drawing cards it cannot hold
+       (a full hand draws nothing, A54). It should learn this from play, since the engine models it and the
+       observation holds the hand size; the check is a probe over positions with 7 and 8 cards in hand.
+  [ ] 7.27 Desktop bot: measure where the second row of the bot's own city is drawn (cards and worker paws) and how
+       many cards a row holds; `my_city_card` and `my_city_paw` assume 9 a row and are tested on the first row only
+       (owner saw a Post Office in the second row, 2026-12-23). In the Home view the second row is partly off screen,
+       so the bot has to move the view down before it drags there. Until then a visit tries the paw under every card.
+  [ ] 7.28 Desktop import: the moves the AI makes alone after the bot's pass are replayed to the desktop game's final
+       scores. No save is written there and the log holds prompt answers only, so `_finish_to_scores` finds the run
+       when it is short and not when the AI makes many moves (12 of 19 recorded games end before the game does).
+  [ ] 7.29 Desktop import: no cut in any recorded game. `output/desktop/import-all.log` of 2026-12-23 lists 34 over
+       19 games: 13 AI moves the search does not reach, 11 resource counts, 8 pile counts, 2 other. Known causes:
+       resources stored on a Storehouse are not read from the save (the engine guesses what was stored); one AI
+       Peddler play in the human game ends with 1 resource more than the engine gives.
+  [ ] 7.30 `tools/desktop_bot.py` is split to stay under 500 lines (gestures and prompt answers in their own module).
+  [ ] 7.31 Desktop bot: the kinds of move not yet made in a live game are made in one. Not seen by 2026-12-23:
+       a Dungeon payment, a visit to an opponent's Destination card, a visit to a Destination card in the bot's
+       second city row (the scoot-down drag is untested), the Cemetery, University, Shepherd and Fool prompts,
+       and giving resources at A Brilliant Marketing Plan (the bot skips). Dialogs centre their cards and buttons
+       by count, so a count not seen yet can still stall the bot.
+  [ ] 7.32 `apply_action` checks legality by building every legal move, so a search step costs the square of the
+       move count. With a Judge in the city the live tracker takes minutes; `TRACK_SECONDS` caps each search and
+       the tracker resyncs from the save. The legality check is made cheap and the cap is then revisited.
+  [ ] 7.33 Desktop bot: its engine copy drifts after resyncs (a worker count was wrong in one game, and the bot
+       then places a worker on any basic place). Resync sets every field the save holds, workers included.
   [x] 7.7 Move preview samples draws from unseen cards instead of reading the real deck (Crucible step 2)

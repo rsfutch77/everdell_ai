@@ -76,6 +76,10 @@ class TestNames:
             with pytest.raises(DesktopImportError):
                 lookup("Pearlbrook Bridge")
 
+    def test_every_place_has_a_desktop_name(self, data):
+        names = DesktopNames(data)
+        assert names.places <= set(names.location.values())
+
     def test_atoms_of_a_log_response(self, data):
         text = "Source: Worker, Targets: [EntityListTargetResponse L1Twig1Resin1Berry] Source: Player Gale, " \
                "Targets: [EntityListTargetResponse Miner Mole,Harvester]"

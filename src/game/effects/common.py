@@ -68,16 +68,23 @@ def take_city_card(state: GameState, player_id: int, card_id: str,
     """Remove a card from a city and return it, so the caller decides where it goes.
 
     Tokens on the card are lost. A worker kept permanently on it (Cemetery, Monastery) is lost
-    too. A worker standing on it for the season moves to `successor_place` and still comes home
-    at the next Prepare for Season."""
+    too. A worker standing on it for the season, the owner's or a visitor's, moves to
+    `successor_place` and still comes home at the next Prepare for Season. Each copy of the card
+    that stays in the city keeps one worker."""
     player = state.player(player_id)
     copies = [c for c in player.city if c.card_id == card_id]
     card = next((c for c in copies if not c.occupied), copies[0])  # the copy remove_from_city takes
-    deployed = list(player.deployed)
     place = card_place(player_id, card_id)
-    if place in deployed:
-        deployed[deployed.index(place)] = successor_place or card_place(player_id, GONE)
-    player = replace(player, deployed=tuple(deployed), workers_total=player.workers_total - card.workers)
+    moved_to = successor_place or card_place(player_id, GONE)
+    excess = len(state.workers_on(place)) - (len(copies) - 1)
+    for seat in [player_id] + [p.player_id for p in state.players if p.player_id != player_id]:
+        deployed = list(state.player(seat).deployed)
+        while excess > 0 and place in deployed:
+            deployed[deployed.index(place)] = moved_to
+            excess -= 1
+        state = state.with_player(replace(state.player(seat), deployed=tuple(deployed)))
+    player = state.player(player_id)
+    player = replace(player, workers_total=player.workers_total - card.workers)
     return state.with_player(remove_from_city(player, card_id)), card
 
 
